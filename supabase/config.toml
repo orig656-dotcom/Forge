@@ -1,0 +1,5 @@
+[functions.analyze-physique]
+verify_jwt = true
+
+[functions.coach]
+verify_jwt = true

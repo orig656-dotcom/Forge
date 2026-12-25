@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import { Check, History, Plus, Trophy, TrendingUp, X } from 'lucide-react';
+import { formatDate } from '@/lib/format';
+import { formatSets, fromDisplay, roundLoad, sessionScore, suggestion, toDisplay, unitLabel, usesLoad } from '@/lib/strength';
+import type { Exercise, ExerciseLog, SetLog, Units } from '@/types';
+
+type Props = {
+  exercise: Exercise;
+  units: Units;
+  history: ExerciseLog[];
+  existing?: ExerciseLog;
+  onSave: (sets: SetLog[]) => void;
+  onClose: () => void;
+};
+
+type Row = { weight: string; reps: string };
+
+const MAX_SETS = 12;
+
+function initialRows(exercise: Exercise, units: Units, existing?: ExerciseLog, last?: ExerciseLog): Row[] {
+  if (existing) return existing.sets.map((s) => ({ weight: s.weightKg ? String(roundLoad(toDisplay(s.weightKg, units))) : '', reps: String(s.reps) }));
+  const count = Math.min(MAX_SETS, Math.max(1, Number(exercise.sets) || last?.sets.length || 3));
+  return Array.from({ length: count }, (_, i) => {
+    const ref = last?.sets[Math.min(i, last.sets.length - 1)];
+    return { weight: ref?.weightKg ? String(roundLoad(toDisplay(ref.weightKg, units))) : '', reps: '' };
+  });
+}
+
+export default function ExerciseLogger({ exercise, units, history, existing, onSave, onClose }: Props) {
+  const last = history[0];
+  const [rows, setRows] = useState<Row[]>(() => initialRows(exercise, units, existing, last));
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<{ pr: boolean } | null>(null);
+
+  const update = (i: number, field: keyof Row, value: string) =>
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
+
+  const save = () => {
+    const sets: SetLog[] = [];
+    for (const r of rows) {
+      if (!r.reps.trim()) continue;
+      const reps = Number(r.reps);
+      const weight = r.weight.trim() ? Number(r.weight) : 0;
+      if (!Number.isInteger(reps) || reps < 1 || reps > 100) return setError('מספר החזרות צריך להיות מספר שלם בין 1 ל-100.');
+      if (!Number.isFinite(weight) || weight < 0 || fromDisplay(weight, units) > 500) return setError('יש להזין משקל הגיוני, או להשאיר ריק לתרגילי משקל גוף.');
+      sets.push({ weightKg: Math.round(fromDisplay(weight, units) * 100) / 100, reps });
+    }
+    if (sets.length === 0) return setError('יש להזין חזרות לפחות לסט אחד.');
+
+    const entry = { id: '', date: '', exercise: exercise.name, sets };
+    const loaded = usesLoad([...history, entry]);
+    const best = Math.max(0, ...history.map((h) => sessionScore(h, loaded)));
+    onSave(sets);
+    setResult({ pr: history.length > 0 && sessionScore(entry, loaded) > best });
+  };
+
+  if (result) {
+    return (
+      <div className="animate-fade-up py-6 text-center">
+        <div className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl ${result.pr ? 'bg-amber-400 text-stone-950' : 'bg-emerald-400 text-stone-950'}`}>
+          {result.pr ? <Trophy className="h-8 w-8" /> : <Check className="h-8 w-8" strokeWidth={3} />}
+        </div>
+        <p className="mt-5 text-2xl font-extrabold text-white">{result.pr ? 'שיא אישי חדש!' : 'הסטים נשמרו'}</p>
+        <p className="mt-2 text-sm text-stone-400">
+          {result.pr ? 'עקפת את כל האימונים הקודמים שלך. ככה נראה עומס מתקדם בפעולה.' : 'עוד צעד בדרך להיות חזק יותר. ממשיכים לצבור אימונים.'}
+        </p>
+        <button onClick={onClose} className="btn-primary mt-8">סיום</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-xl font-extrabold text-white">{exercise.name}</p>
+        <p className="mt-1 text-sm text-stone-400">
+          יעד <span className="num">{exercise.sets} × {exercise.reps}</span> · מנוחה <span className="num">{exercise.rest}</span>
+        </p>
+      </div>
+
+      {last && (
+        <div className="flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-3.5 text-sm">
+          <History className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-stone-500">בפעם הקודמת · {formatDate(last.date, { day: 'numeric', month: 'short' })}</p>
+            <p className="num mt-0.5 font-semibold text-stone-200">{formatSets(last.sets, units)}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-3 rounded-2xl bg-amber-400/10 p-3.5 text-sm text-amber-100">
+        <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <p>{suggestion(last, exercise.reps, units)}</p>
+      </div>
+
+      <div>
+        <div className="mb-2 grid grid-cols-[2rem_1fr_1fr_2rem] gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+          <span>סט</span>
+          <span>משקל ({unitLabel(units)})</span>
+          <span>חזרות</span>
+          <span />
+        </div>
+        <div className="space-y-2">
+          {rows.map((r, i) => {
+            const ref = last?.sets[i];
+            return (
+              <div key={i} className="grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-stone-800 text-xs font-extrabold text-stone-300"><span className="num">{i + 1}</span></span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  min="0"
+                  value={r.weight}
+                  onChange={(e) => update(i, 'weight', e.target.value)}
+                  placeholder={ref?.weightKg ? String(roundLoad(toDisplay(ref.weightKg, units))) : 'גוף'}
+                  aria-label={`משקל לסט ${i + 1}`}
+                  className="field py-3 text-center"
+                />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  value={r.reps}
+                  onChange={(e) => update(i, 'reps', e.target.value)}
+                  placeholder={ref ? String(ref.reps) : exercise.reps}
+                  aria-label={`חזרות לסט ${i + 1}`}
+                  className="field py-3 text-center"
+                />
+                <button
+                  onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+                  disabled={rows.length === 1}
+                  aria-label={`הסרת סט ${i + 1}`}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-stone-600 transition-colors hover:text-red-300 disabled:opacity-30"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {rows.length < MAX_SETS && (
+          <button
+            onClick={() => setRows((prev) => [...prev, { weight: prev[prev.length - 1]?.weight ?? '', reps: '' }])}
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+          >
+            <Plus className="h-4 w-4" /> הוספת סט
+          </button>
+        )}
+      </div>
+
+      <p className="text-xs text-stone-500">בתרגילי משקל גוף אפשר להשאיר את המשקל ריק. שורות בלי חזרות לא יישמרו.</p>
+      {error && <p role="alert" className="text-sm font-semibold text-red-300">{error}</p>}
+
+      <button onClick={save} className="btn-primary">
+        <Check className="h-5 w-5" /> {existing ? 'עדכון התיעוד' : 'שמירת הסטים'}
+      </button>
+    </div>
+  );
+}

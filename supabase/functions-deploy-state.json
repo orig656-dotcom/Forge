@@ -1,0 +1,13 @@
+{
+  "projectId": "73910250",
+  "functions": {
+    "analyze-physique": {
+      "hasChanged": false,
+      "hash": "bca049a51446aadd15fb5771e08a52250cb7a87c02befa32f4e9be1144f6c44f"
+    },
+    "coach": {
+      "hasChanged": false,
+      "hash": "e92f7028ec38a105876704c823bb34856e529412c0d0e9f7f3fb2d62cc9529c4"
+    }
+  }
+}

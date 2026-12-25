@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-stone-950 text-stone-100 antialiased;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    direction: ltr;
+    text-align: right;
+    font-family: theme('fontFamily.num');
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-4 text-base font-extrabold text-stone-950 transition-all duration-200 hover:bg-emerald-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-stone-800 bg-stone-900 px-4 py-4 text-lg font-semibold text-stone-50 placeholder:text-stone-600 transition-colors focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-400/15;
+  }
+  .num {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: theme('fontFamily.num');
+    font-variant-numeric: tabular-nums;
+  }
+}
