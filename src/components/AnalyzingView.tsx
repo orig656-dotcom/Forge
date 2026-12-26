@@ -9,7 +9,12 @@ const MESSAGES = [
   'בונים את מיקוד האימונים שלכם',
 ];
 
-export default function AnalyzingView() {
+type Props = {
+  /** Called when the user cancels the in-flight analysis. */
+  onCancel?: () => void;
+};
+
+export default function AnalyzingView({ onCancel }: Props) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -35,6 +40,14 @@ export default function AnalyzingView() {
       <p className="mt-2 max-w-xs text-sm text-stone-400">
         זה לוקח בדרך כלל <span className="num">15–30</span> שניות. השאירו את המסך פתוח.
       </p>
+      {onCancel && (
+        <button
+          onClick={onCancel}
+          className="mt-8 rounded-2xl border border-stone-700 px-6 py-3 text-sm font-bold text-stone-200 transition-all hover:border-stone-500 hover:text-white active:scale-[0.98]"
+        >
+          ביטול
+        </button>
+      )}
     </div>
   );
 }

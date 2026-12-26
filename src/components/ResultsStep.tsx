@@ -15,6 +15,8 @@ type Props = {
   onSave: () => Promise<void>;
   onBuildPlan: () => void;
   onRestart: () => void;
+  /** Current body weight in kg, when known — for the comparison share text. */
+  currentWeightKg?: number;
 };
 
 const PRIORITY_STYLES = [
@@ -23,8 +25,31 @@ const PRIORITY_STYLES = [
   { label: 'הבא בתור', badge: 'bg-sky-400/15 text-sky-200', ring: 'border-stone-800' },
 ];
 
-export default function ResultsStep({ analysis, header, photos, previous, canSave, onSave, onBuildPlan, onRestart }: Props) {
+export default function ResultsStep({ analysis, header, photos, previous, canSave, onSave, onBuildPlan, onRestart, currentWeightKg }: Props) {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  // Priority 1 = highest (per the Edge Function prompt), so sort ascending;
+  // one card per muscle group: duplicate entries are merged (reasons joined,
+  // exercises unioned) so React keys never collide.
+  const lagging = [...analysis.lagging]
+    .sort((a, b) => a.priority - b.priority)
+    .reduce<typeof analysis.lagging>((acc, l) => {
+      const existing = acc.find((x) => x.muscle_group === l.muscle_group);
+      if (existing) {
+        existing.reason = [existing.reason, l.reason].filter(Boolean).join(' ');
+        existing.exercises = [...new Set([...existing.exercises, ...l.exercises])];
+        existing.priority = Math.min(existing.priority, l.priority);
+      } else {
+        acc.push({ ...l, exercises: [...l.exercises] });
+      }
+      return acc;
+    }, []);
+  const strengths = analysis.strengths.reduce<typeof analysis.strengths>((acc, s) => {
+    const existing = acc.find((x) => x.muscle_group === s.muscle_group);
+    if (existing) existing.note = [existing.note, s.note].filter(Boolean).join(' ');
+    else acc.push({ ...s });
+    return acc;
+  }, []);
 
   const save = async () => {
     setSaveState('saving');
@@ -80,11 +105,11 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
 
       {photos && <PhotoAnnotations photos={photos} annotations={analysis.annotations ?? []} alignmentNote={analysis.alignment_note} />}
 
-      {photos && <ComparisonCard comparison={analysis.comparison} previous={previous} currentPhotos={photos} />}
+      {photos && <ComparisonCard comparison={analysis.comparison} previous={previous} currentPhotos={photos} currentWeightKg={currentWeightKg} />}
 
       <section className="animate-fade-up space-y-3 [animation-delay:100ms]">
         <SectionTitle icon={<Award className="h-5 w-5 text-emerald-400" />} title="נקודות חוזק" />
-        {analysis.strengths.map((s) => (
+        {strengths.map((s) => (
           <div key={s.muscle_group} className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <p className="font-extrabold text-white">{s.muscle_group}</p>
             <p className="mt-1 text-sm text-stone-400">{s.note}</p>
@@ -94,7 +119,7 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
 
       <section className="animate-fade-up space-y-3 [animation-delay:200ms]">
         <SectionTitle icon={<Target className="h-5 w-5 text-amber-400" />} title="אזורים לחיזוק" />
-        {analysis.lagging.map((l, i) => {
+        {lagging.map((l, i) => {
           const style = PRIORITY_STYLES[Math.min(i, PRIORITY_STYLES.length - 1)];
           return (
             <div key={l.muscle_group} className={`rounded-2xl border bg-stone-900 p-4 ${style.ring}`}>

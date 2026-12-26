@@ -35,6 +35,7 @@ export default function SwapExerciseSheet({ exercise, environments, exclusions, 
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
         <p className="text-xs font-semibold text-stone-400">התרגיל הנוכחי</p>
         <p className="mt-1 font-extrabold text-white">{exercise.name}</p>
+        <p className="mt-1 text-xs text-stone-500">ההחלפה תחליף את התרגיל הזה בכל השבועות של התוכנית, וניתן לחזור למקור בכל רגע.</p>
         {exercise.originalName && (
           <button
             onClick={onRevert}

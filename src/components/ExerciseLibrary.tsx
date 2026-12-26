@@ -5,9 +5,14 @@ import { CATEGORY_LABELS, EXERCISES, type MuscleCategory } from '@/data/exercise
 
 type Filter = 'all' | MuscleCategory;
 
-const FILTERS: Filter[] = ['all', 'chest', 'back', 'shoulders', 'arms'];
+const FILTERS: Filter[] = ['all', 'chest', 'back', 'shoulders', 'arms', 'legs', 'core'];
 
-export default function ExerciseLibrary() {
+type Props = {
+  /** The user's current level (from XP). Exercises with unlockLevel above it render as locked cards. */
+  currentLevel?: number;
+};
+
+export default function ExerciseLibrary({ currentLevel = 1 }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
 
@@ -24,6 +29,10 @@ export default function ExerciseLibrary() {
         <h1 className="text-3xl font-extrabold text-white">ספריית תרגילים</h1>
         <p className="mt-2 text-stone-400">
           <span className="num">{EXERCISES.length}</span> תרגילי מפתח עם הסבר טכני מלא: הכנה, ביצוע, נשימה וטעויות נפוצות.
+        </p>
+        <p className="mt-1 text-sm text-stone-500">
+          הרמה הנוכחית שלך: <span className="font-extrabold text-emerald-300">רמה {currentLevel}</span> — חלק מהתרגילים נפתחים ככל שעולים
+          רמה.
         </p>
       </div>
 
@@ -57,7 +66,7 @@ export default function ExerciseLibrary() {
       ) : (
         <div className="space-y-4">
           {list.map((e) => (
-            <ExerciseCard key={e.id} exercise={e} />
+            <ExerciseCard key={e.id} exercise={e} locked={(e.unlockLevel ?? 1) > currentLevel} currentLevel={currentLevel} />
           ))}
         </div>
       )}

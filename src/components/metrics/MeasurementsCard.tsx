@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Ruler, Trash2 } from 'lucide-react';
+import { BTN_PRIMARY } from '@/components/Section';
 import Sheet from '@/components/Sheet';
 import { DateField, dayToIso, Delta, FieldLabel, localDay, MetricCard, UnitField } from '@/components/metrics/shared';
 import { formatDate } from '@/lib/format';
@@ -155,7 +156,7 @@ function MeasurementForm({ unit, imperial, onSave }: { unit: string; imperial: b
         </label>
       ))}
       {error && <p className="text-sm text-red-300">{error}</p>}
-      <button type="submit" className="btn-primary">
+      <button type="submit" className={BTN_PRIMARY}>
         שמירת מדידה
       </button>
     </form>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, BookOpen, Check, ChevronDown, NotebookPen, RefreshCw, ShieldCheck, Shuffle, TrendingUp } from 'lucide-react';
 import ExerciseCard from '@/components/ExerciseCard';
 import ExerciseLogger from '@/components/ExerciseLogger';
@@ -31,6 +31,24 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
   const firstOpenWeek = plan.weeks.findIndex((w, wi) => w.days.some((_, di) => !done.has(`${wi}-${di}`)));
   const [weekIndex, setWeekIndex] = useState(Math.max(0, firstOpenWeek));
   const [openDay, setOpenDay] = useState<number | null>(null);
+
+  // Auto-advance: when the user completes the last open day of the week they are
+  // viewing, land on the next week that still has open days. Only reacts to a
+  // completion (done.size growing), so manually browsing a finished week is not
+  // interrupted.
+  const prevDoneSize = useRef(done.size);
+  useEffect(() => {
+    const grew = done.size > prevDoneSize.current;
+    prevDoneSize.current = done.size;
+    if (!grew) return;
+    const currentWeek = plan.weeks[weekIndex];
+    if (!currentWeek || !currentWeek.days.every((_, di) => done.has(`${weekIndex}-${di}`))) return;
+    const nextOpen = plan.weeks.findIndex((w, wi) => wi > weekIndex && w.days.some((_, di) => !done.has(`${wi}-${di}`)));
+    if (nextOpen !== -1) {
+      setWeekIndex(nextOpen);
+      setOpenDay(null);
+    }
+  }, [done.size, plan, weekIndex]);
   const [confirmNew, setConfirmNew] = useState(false);
   const [logging, setLogging] = useState<{ exercise: Exercise; sessionKey: string } | null>(null);
   const [technique, setTechnique] = useState<LibraryExercise | null>(null);

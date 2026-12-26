@@ -4,7 +4,7 @@ export type Tab = 'scan' | 'legacy' | 'train' | 'fuel' | 'progress';
 
 export const TABS: { id: Tab; label: string; icon: typeof ScanLine }[] = [
   { id: 'scan', label: 'סריקה', icon: ScanLine },
-  { id: 'legacy', label: 'Legacy', icon: Images },
+  { id: 'legacy', label: "צ׳ק-אינים", icon: Images },
   { id: 'train', label: 'אימונים', icon: Dumbbell },
   { id: 'fuel', label: 'תזונה', icon: Salad },
   { id: 'progress', label: 'התקדמות', icon: LineChart },

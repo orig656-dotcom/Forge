@@ -1,4 +1,5 @@
 import { Dumbbell, UserRound } from 'lucide-react';
+import InstallButton from '@/components/InstallButton';
 
 type Props = {
   title: string;
@@ -16,6 +17,7 @@ export default function AppHeader({ title, onProfile }: Props) {
           <p className="text-sm font-extrabold tracking-wide text-white">FORGE</p>
           <p className="text-xs text-stone-400">{title}</p>
         </div>
+        <InstallButton />
         <button
           onClick={onProfile}
           aria-label="עריכת פרופיל"

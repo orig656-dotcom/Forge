@@ -184,7 +184,7 @@ export type Slot = { id: SlotId; label: string; hint: string; defaultLift: strin
 export const SLOTS: Slot[] = [
   { id: 'pull', label: 'משיכה', hint: 'גב ובייספס', defaultLift: 'weighted-pullup', lifts: ['weighted-pullup', 'chinup', 'barbell-row', 'dumbbell-row', 'lat-pulldown'] },
   { id: 'push', label: 'דחיפה', hint: 'חזה, כתפיים וטרייספס', defaultLift: 'db-bench', lifts: ['db-bench', 'weighted-dips', 'barbell-bench', 'incline-db'] },
-  { id: 'legs', label: 'רגליים / הינג׳', hint: 'ירך, ישבן וגב תחתון', defaultLift: 'squat', lifts: ['squat', 'deadlift', 'rdl', 'bulgarian', 'barbell-row'] },
+  { id: 'legs', label: 'רגליים / הינג׳', hint: 'ירך, ישבן וגב תחתון', defaultLift: 'squat', lifts: ['squat', 'deadlift', 'rdl', 'bulgarian'] },
 ];
 
 export const DEFAULT_SLOTS: Record<SlotId, string> = { pull: 'weighted-pullup', push: 'db-bench', legs: 'squat' };

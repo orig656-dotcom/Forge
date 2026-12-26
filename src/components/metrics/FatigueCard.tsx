@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BatteryMedium, HeartPulse } from 'lucide-react';
+import { BTN_SECONDARY_INLINE } from '@/components/Section';
 import { localDay, MetricCard, sameLocalDay } from '@/components/metrics/shared';
 import { formatDate } from '@/lib/format';
 import type { WellnessEntry } from '@/types';
@@ -138,7 +139,7 @@ export default function FatigueCard({ wellness, onSet }: Props) {
         </div>
         <button
           type="submit"
-          className="shrink-0 rounded-2xl bg-stone-800 px-4 text-sm font-bold text-white transition-colors hover:bg-stone-700 disabled:opacity-50"
+          className={BTN_SECONDARY_INLINE}
         >
           {saved ? 'נשמר' : 'שמירה'}
         </button>

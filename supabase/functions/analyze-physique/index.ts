@@ -11,6 +11,46 @@ const ALLOWED_MEDIA = ["image/jpeg", "image/png", "image/webp"];
 const POSES = ["front", "side", "back"] as const;
 const EXPERIENCE = ["beginner", "intermediate", "advanced"];
 
+// AI quota protection: analyze-physique is capped at 10 calls per IP per hour.
+// The guard is best-effort and FAILS OPEN: if the `rate_limits` table does not
+// exist yet (migration not applied) or any counter query fails, the error is
+// logged and the call is allowed, so the guard can never break the function.
+const RATE_LIMIT = 10;
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const RATE_LIMIT_MESSAGE = "חרגתם ממכסת השימוש לשעה הקרובה — נסו שוב מאוחר יותר";
+
+function clientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  const cf = req.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
+  return "unknown";
+}
+
+async function checkRateLimit(req: Request): Promise<boolean> {
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const key = `analyze-physique:${clientIp(req)}`;
+    const now = Date.now();
+    const { data, error } = await admin.from("rate_limits").select("count, window_start").eq("key", key).maybeSingle();
+    if (error) throw error;
+    if (!data || new Date(data.window_start).getTime() < now - RATE_LIMIT_WINDOW_MS) {
+      const { error: upsertError } = await admin
+        .from("rate_limits")
+        .upsert({ key, count: 1, window_start: new Date(now).toISOString() }, { onConflict: "key" });
+      if (upsertError) throw upsertError;
+      return true;
+    }
+    if (data.count >= RATE_LIMIT) return false;
+    const { error: updateError } = await admin.from("rate_limits").update({ count: data.count + 1 }).eq("key", key);
+    if (updateError) throw updateError;
+    return true;
+  } catch (err) {
+    console.error("Rate limit check failed (fail-open)", err);
+    return true;
+  }
+}
+
 type Photo = { pose: string; mediaType: string; data: string };
 type Profile = { age: number; heightCm: number; weightKg: number; experience: string; goal: string; sex?: string };
 type Previous = { date: string; photos: Photo[] };
@@ -283,6 +323,10 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (req.method !== "POST") return json({ error: "הבקשה אינה נתמכת." }, 405);
+
+    if (!(await checkRateLimit(req))) {
+      return json({ error: RATE_LIMIT_MESSAGE }, 429);
+    }
 
     const apiKey = await getApiKey();
     if (!apiKey) return json({ error: "שירות הניתוח עדיין לא הוגדר." }, 503);

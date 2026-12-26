@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Activity, Footprints, Swords, Timer, Trash2, Zap } from 'lucide-react';
+import { BTN_PRIMARY } from '@/components/Section';
 import Sheet from '@/components/Sheet';
 import { DateField, dayToIso, FieldLabel, localDay, MetricCard, UnitField } from '@/components/metrics/shared';
 import { formatDate } from '@/lib/format';
@@ -214,7 +215,7 @@ function ActivityForm({ units, onSave }: { units: Units; onSave: (a: ActivityLog
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="אינטרוולים, ספארינג, טיול..." className="field text-base" />
       </label>
       {error && <p className="text-sm text-red-300">{error}</p>}
-      <button type="submit" className="btn-primary">
+      <button type="submit" className={BTN_PRIMARY}>
         שמירת פעילות
       </button>
     </form>

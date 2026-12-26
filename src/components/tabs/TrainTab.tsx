@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { AlertCircle, BookOpen, ClipboardList, Loader2 } from 'lucide-react';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
+import ProgramHistory from '@/components/ProgramHistory';
+import ProgramPicker from '@/components/ProgramPicker';
+import ProScreen from '@/components/ProScreen';
 import WorkoutForm from '@/components/WorkoutForm';
 import WorkoutPlanView from '@/components/WorkoutPlanView';
+import { programToWorkoutPlan } from '@/data/programs';
 import { sanitizePrefs } from '@/data/training';
 import { generateWorkoutPlan } from '@/lib/api';
 import { planExerciseNames } from '@/lib/planSwap';
+import { type ProgramHistoryEntry } from '@/lib/programHistory';
 import { useStoredState } from '@/lib/storage';
 import type { ExerciseLog, Profile, SetLog, WorkoutLogEntry, WorkoutPlan, WorkoutPrefs } from '@/types';
 
@@ -13,11 +18,16 @@ type Props = {
   profile: Profile;
   plan: WorkoutPlan | null;
   onPlanChange: (plan: WorkoutPlan | null) => void;
+  /** Archived previous plans (full data), for viewing and restoring. */
+  programHistory: ProgramHistoryEntry[];
+  onRestoreProgram: (entry: ProgramHistoryEntry) => void;
   suggestedFocus: string[];
   log: WorkoutLogEntry[];
   exerciseLogs: ExerciseLog[];
   onToggle: (planId: string, key: string) => void;
   onLogExercise: (entry: { planId: string; sessionKey: string; exercise: string; sets: SetLog[] }) => void;
+  /** The user's current level (from XP), passed to the exercise library for content unlocks. */
+  currentLevel?: number;
 };
 
 type View = 'plan' | 'library';
@@ -29,13 +39,14 @@ const VIEWS: { id: View; label: string; icon: typeof BookOpen }[] = [
 
 const MAX_AVOID = 40;
 
-export default function TrainTab({ profile, plan, onPlanChange, suggestedFocus, log, exerciseLogs, onToggle, onLogExercise }: Props) {
+export default function TrainTab({ profile, plan, onPlanChange, programHistory, onRestoreProgram, suggestedFocus, log, exerciseLogs, onToggle, onLogExercise, currentLevel = 1 }: Props) {
   const [previousExercises, setPreviousExercises] = useStoredState<string[]>('previousPlanExercises', []);
   const [storedPrefs, setStoredPrefs] = useStoredState<WorkoutPrefs | null>('workoutPrefs', null);
   const lastPrefs = sanitizePrefs(storedPrefs);
   const [view, setView] = useState<View>('plan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPro, setShowPro] = useState(false);
 
   const generate = async (prefs: WorkoutPrefs) => {
     setLoading(true);
@@ -92,13 +103,29 @@ export default function TrainTab({ profile, plan, onPlanChange, suggestedFocus, 
             <p>{error}</p>
           </div>
         )}
-        <WorkoutForm key={suggestedFocus.join('|')} suggestedFocus={suggestedFocus} initial={lastPrefs} onGenerate={generate} />
+        {showPro ? (
+          <div className="space-y-3">
+            <button onClick={() => setShowPro(false)} className="text-sm font-bold text-emerald-300 hover:text-emerald-200">
+              חזרה לתוכניות המוכנות
+            </button>
+            <ProScreen />
+          </div>
+        ) : (
+          <ProgramPicker
+            onSelect={(program) => onPlanChange(programToWorkoutPlan(program))}
+            isProUser={false}
+            onShowPro={() => setShowPro(true)}
+          />
+        )}
+        {/* No key on WorkoutForm: suggestedFocus seeds the focus only on first mount
+            (useState initialiser), so a new analysis must not wipe choices already filled in. */}
+        <WorkoutForm suggestedFocus={suggestedFocus} initial={lastPrefs} onGenerate={generate} />
       </div>
     );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-stone-900 p-1">
         {VIEWS.map(({ id, label, icon: Icon }) => (
           <button
@@ -115,7 +142,8 @@ export default function TrainTab({ profile, plan, onPlanChange, suggestedFocus, 
           </button>
         ))}
       </div>
-      {view === 'plan' ? renderPlan() : <ExerciseLibrary />}
+      {view === 'plan' ? renderPlan() : <ExerciseLibrary currentLevel={currentLevel} />}
+      {view === 'plan' && <ProgramHistory history={programHistory} currentPlanId={plan?.id} onRestore={onRestoreProgram} />}
     </div>
   );
 }

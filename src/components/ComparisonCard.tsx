@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { CalendarClock, Equal, GitCompareArrows, SunMedium, TrendingUp } from 'lucide-react';
+import { CalendarClock, Equal, GitCompareArrows, Share2, SunMedium, TrendingUp } from 'lucide-react';
 import { daysBetween, formatDate } from '@/lib/format';
+import { shareResultLabel, shareText } from '@/lib/share';
 import type { Analysis, LegacyEntry, Pose } from '@/types';
 
 type Props = {
   comparison?: Analysis['comparison'];
   previous?: LegacyEntry;
   currentPhotos: Record<Pose, string>;
+  /** Current body weight in kg, when known — enables the weight-change line in the shared text. */
+  currentWeightKg?: number;
 };
 
 const POSE_LABELS: Record<Pose, string> = { front: 'חזית', side: 'צד', back: 'גב' };
@@ -17,7 +20,9 @@ const SECTIONS = [
   { key: 'unchanged', title: 'מה נשאר דומה', icon: Equal, tone: 'text-sky-300', dot: 'bg-sky-400', box: 'border-sky-400/20 bg-sky-400/5' },
 ] as const;
 
-export default function ComparisonCard({ comparison, previous, currentPhotos }: Props) {
+export default function ComparisonCard({ comparison, previous, currentPhotos, currentWeightKg }: Props) {
+  const [feedback, setFeedback] = useState<string | null>(null);
+
   if (!previous) {
     return (
       <section className="animate-fade-up flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-4 [animation-delay:150ms]">
@@ -34,6 +39,18 @@ export default function ComparisonCard({ comparison, previous, currentPhotos }: 
 
   const days = daysBetween(previous.date, new Date().toISOString());
   const hasItems = !!comparison && SECTIONS.some((s) => comparison[s.key].length > 0);
+
+  const share = async () => {
+    const parts = [`השוואה ב-Forge: צ'ק-אין מ-${formatDate(previous.date)} (לפני ${days} ימים)`];
+    if (currentWeightKg !== undefined) {
+      const delta = currentWeightKg - previous.weightKg;
+      const sign = delta >= 0 ? '+' : '−';
+      parts.push(`משקל: ${previous.weightKg.toFixed(1)} → ${currentWeightKg.toFixed(1)} ק"ג (${sign}${Math.abs(delta).toFixed(1)} ק"ג)`);
+    }
+    const changed = comparison?.changed ?? [];
+    if (changed.length) parts.push(`מה השתנה: ${changed.slice(0, 3).join(' · ')}`);
+    setFeedback(shareResultLabel(await shareText({ title: 'ההשוואה שלי ב-Forge', text: parts.join(' · ') })));
+  };
 
   return (
     <section className="animate-fade-up space-y-3 rounded-3xl border border-stone-800 bg-stone-900 p-5 [animation-delay:150ms]">
@@ -71,6 +88,18 @@ export default function ComparisonCard({ comparison, previous, currentPhotos }: 
       ) : (
         <p className="text-sm text-stone-400">הפעם לא זוהו הבדלים ברורים. זה טבעי בפרקי זמן קצרים, והשינויים מצטברים.</p>
       )}
+
+      <div>
+        <button
+          type="button"
+          onClick={share}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-extrabold text-stone-950 transition-colors hover:bg-emerald-300 active:scale-95"
+        >
+          <Share2 className="h-4 w-4" />
+          שיתוף ההשוואה
+        </button>
+        {feedback && <p className="mt-2 text-xs font-semibold text-emerald-300">{feedback}</p>}
+      </div>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { KEY_LIFTS } from '@/data/keyLifts';
-import { sortWeights } from '@/lib/activity';
+import { activeDays, sortWeights } from '@/lib/activity';
 import { estimate1RM, exerciseKey, formatLoad, sessionScore, usesLoad } from '@/lib/strength';
 import { logsForLift } from '@/lib/tiers';
 import type { ActivityLog, ExerciseLog, Goal, SetLog, Units, WeightEntry, WorkoutLogEntry } from '@/types';
@@ -116,7 +116,9 @@ export function computeBadges({ goal, weights, exerciseLogs, workoutLog, planHis
   const since = Date.now() - 42 * DAY;
   const variety = new Set(exerciseLogs.filter((l) => new Date(l.date).getTime() >= since).map((l) => exerciseKey(l.exercise))).size;
   const runs = activities.filter((a) => a.kind === 'run').length;
-  const workouts = workoutLog.length;
+  // Same "active days" definition as the weekly bars, this-week count and streak:
+  // a day counts once whether it came from the workout log, an exercise log or an activity.
+  const workouts = activeDays(workoutLog, exerciseLogs, activities).length;
   const cut = cutStrength(goal, weights, exerciseLogs, units);
 
   return [
@@ -161,11 +163,11 @@ export function computeBadges({ goal, weights, exerciseLogs, workoutLog, planHis
     },
     {
       id: 'ten-workouts',
-      title: '10 אימונים',
-      description: 'השלימו 10 אימונים מהתוכנית',
+      title: '10 ימים פעילים',
+      description: 'השלימו 10 ימים פעילים — אימון, תרגיל מתועד, ריצה או לחימה',
       earned: workouts >= 10,
       progress: Math.min(1, workouts / 10),
-      status: workouts >= 10 ? `${workouts} אימונים הושלמו` : `${workouts} מתוך 10`,
+      status: workouts >= 10 ? `${workouts} ימים פעילים הושלמו` : `${workouts} מתוך 10 ימים פעילים`,
       tone: 'amber',
     },
     {

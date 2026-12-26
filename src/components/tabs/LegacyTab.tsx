@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Camera, ChevronLeft, Images, Lock, ScanLine } from 'lucide-react';
 import PhotoStep from '@/components/PhotoStep';
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/Section';
 import LegacyDetail from '@/components/LegacyDetail';
 import { daysBetween, formatDate, formatWeight } from '@/lib/format';
 import type { CapturedPhoto, LegacyEntry, Pose, Units } from '@/types';
@@ -42,10 +43,10 @@ export default function LegacyTab({ entries, units, onAdd, onDelete, onScan }: P
           onClick={() => setAdding(false)}
           className="inline-flex items-center gap-2 text-sm font-semibold text-stone-400 transition-colors hover:text-white"
         >
-          <ArrowRight className="h-4 w-4" /> חזרה ל-Legacy
+          <ArrowRight className="h-4 w-4" /> חזרה לצ׳ק-אינים
         </button>
         <PhotoStep
-          title="צ'ק-אין חדש"
+          title="צ׳ק-אין חדש"
           photos={photos}
           onChange={(pose, photo) =>
             setPhotos((prev) => {
@@ -56,7 +57,7 @@ export default function LegacyTab({ entries, units, onAdd, onDelete, onScan }: P
             })
           }
           onSubmit={saveCheckIn}
-          submitLabel="שמירה ב-Legacy"
+          submitLabel="שמירת צ׳ק-אין"
         />
         {error && <p role="alert" className="text-sm font-semibold text-red-300">{error}</p>}
       </div>
@@ -64,15 +65,15 @@ export default function LegacyTab({ entries, units, onAdd, onDelete, onScan }: P
   }
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="animate-fade-up space-y-4">
       <div>
-        <h1 className="text-3xl font-extrabold text-white">ה-Legacy שלך</h1>
-        <p className="mt-2 text-stone-400">כל הצ'ק-אינים, לפי הסדר. תראו איך העבודה הקשה מצטברת.</p>
+        <h1 className="text-3xl font-extrabold text-white">הצ׳ק-אינים שלך</h1>
+        <p className="mt-2 text-stone-400">כל הצ׳ק-אינים, לפי הסדר. תראו איך העבודה הקשה מצטברת.</p>
       </div>
 
       {entries.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="צ'ק-אינים" value={String(entries.length)} />
+          <Stat label="צ׳ק-אינים" value={String(entries.length)} />
           <Stat label="ימי מעקב" value={first ? String(daysBetween(first.date, entries[0].date)) : '0'} />
           <Stat label="מאז" value={first ? formatDate(first.date, { month: 'short', year: '2-digit' }) : '-'} />
         </div>
@@ -81,25 +82,25 @@ export default function LegacyTab({ entries, units, onAdd, onDelete, onScan }: P
       <div className="grid grid-cols-2 gap-3">
         <button
           onClick={() => setAdding(true)}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-emerald-300 active:scale-[0.98]"
+          className={BTN_PRIMARY}
         >
           <Camera className="h-4 w-4" /> הוספת תמונות
         </button>
         <button
           onClick={onScan}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-stone-700 py-3.5 text-sm font-semibold text-stone-200 transition-all hover:border-stone-500 active:scale-[0.98]"
+          className={BTN_SECONDARY}
         >
           <ScanLine className="h-4 w-4" /> סריקה ושמירה
         </button>
       </div>
 
       {entries.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-stone-800 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-stone-800 p-6 text-center">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/10 text-amber-300">
             <Images className="h-7 w-7" />
           </div>
           <p className="mt-4 font-extrabold text-white">הפרק הראשון שלך מתחיל כאן</p>
-          <p className="mt-1 text-sm text-stone-400">כדאי לשמור צ'ק-אין כל 2 עד 4 שבועות, באותה תאורה ובאותן תנוחות, כדי לקבל את ההשוואה הברורה ביותר.</p>
+          <p className="mt-1 text-sm text-stone-400">כדאי לשמור צ׳ק-אין כל 2 עד 4 שבועות, באותה תאורה ובאותן תנוחות, כדי לקבל את ההשוואה הברורה ביותר.</p>
         </div>
       ) : (
         <ol className="relative space-y-4 border-s border-stone-800 ps-5">
@@ -140,7 +141,7 @@ export default function LegacyTab({ entries, units, onAdd, onDelete, onScan }: P
 
       <div className="flex items-start gap-3 rounded-2xl bg-stone-900/60 p-4 text-xs text-stone-400">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
-        <p>תמונות ה-Legacy נשמרות רק במכשיר ובדפדפן הזה. הן אף פעם לא מועלות לשום מקום, וניקוי נתוני הדפדפן ימחק אותן.</p>
+        <p>תמונות הצ׳ק-אין נשמרות רק במכשיר ובדפדפן הזה. הן אף פעם לא מועלות לשום מקום, וניקוי נתוני הדפדפן ימחק אותן.</p>
       </div>
 
       <LegacyDetail

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Salad, Trash2 } from 'lucide-react';
+import { ArrowUp, Salad, Trash2, WifiOff } from 'lucide-react';
 import AdjustmentRule from '@/components/AdjustmentRule';
 import ChatText from '@/components/ChatText';
+import FoodLog from '@/components/FoodLog';
 import NutritionTargets from '@/components/NutritionTargets';
 import { askNutritionCoach } from '@/lib/api';
 import {
@@ -15,6 +16,7 @@ import {
   weightTrend,
 } from '@/lib/nutrition';
 import { useStoredState } from '@/lib/storage';
+import type { RetentionState } from '@/lib/retention';
 import type { ActivityLog, ChatMessage, ExerciseLog, Profile, WeightEntry, WorkoutLogEntry } from '@/types';
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
   exerciseLogs: ExerciseLog[];
   workoutLog: WorkoutLogEntry[];
   activities: ActivityLog[];
+  retention?: RetentionState;
+  onRetentionChange?: (next: RetentionState | ((prev: RetentionState) => RetentionState)) => void;
 };
 
 const STARTERS = [
@@ -34,7 +38,7 @@ const STARTERS = [
 const HISTORY_LIMIT = 20;
 const MAX_LENGTH = 2000;
 
-export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, activities }: Props) {
+export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, activities, retention, onRetentionChange }: Props) {
   const [messages, setMessages] = useStoredState<ChatMessage[]>('chat', []);
   const [offset, setOffset] = useStoredState<number>('nutritionAdjustKcal', 0);
   const [appliedAt, setAppliedAt] = useStoredState<string | null>('nutritionAdjustAt', null);
@@ -60,7 +64,7 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
   };
   const compact = messages.length > 0;
   const cards = (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <NutritionTargets targets={plan.targets} compact={compact} />
       <AdjustmentRule
         targets={plan.targets}
@@ -78,7 +82,20 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lastFailed, setLastFailed] = useState('');
+  const [online, setOnline] = useState(() => navigator.onLine);
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -86,11 +103,12 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
 
   const send = async (text: string) => {
     const content = text.trim().slice(0, MAX_LENGTH);
-    if (!content || loading) return;
+    if (!content || loading || !navigator.onLine) return;
     const next: ChatMessage[] = [...messages, { role: 'user', content }];
     setMessages(next);
     setInput('');
     setError('');
+    setLastFailed('');
     setLoading(true);
     try {
       let history = next.slice(-HISTORY_LIMIT);
@@ -99,15 +117,21 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
       setMessages((prev) => [...prev, { role: 'model', content: reply }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'משהו השתבש. נסו שוב.');
+      setLastFailed(content);
     } finally {
       setLoading(false);
     }
   };
 
+  const retrySend = () => {
+    if (!lastFailed) return;
+    send(lastFailed);
+  };
+
   return (
     <div className="flex min-h-[calc(100vh-11rem)] flex-col">
       {messages.length === 0 ? (
-        <div className="flex-1 animate-fade-up space-y-6">
+        <div className="flex-1 animate-fade-up space-y-4">
           <div>
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
               <Salad className="h-6 w-6" />
@@ -124,12 +148,19 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
               <button
                 key={s}
                 onClick={() => send(s)}
-                className="w-full rounded-2xl border border-stone-800 bg-stone-900 p-4 text-start text-sm font-semibold text-stone-200 transition-all hover:border-emerald-400/50 hover:text-white active:scale-[0.99]"
+                disabled={!online || loading}
+                className="w-full rounded-2xl border border-stone-800 bg-stone-900 p-4 text-start text-sm font-semibold text-stone-200 transition-all hover:border-emerald-400/50 hover:text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {s}
               </button>
             ))}
           </div>
+          {!online && (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-stone-400">
+              <WifiOff className="h-4 w-4" />
+              אין חיבור לאינטרנט — המאמן דורש רשת
+            </p>
+          )}
           <p className="text-xs text-stone-500">
             הכוונה תזונתית כללית, לא ייעוץ רפואי. אם יש לכם אלרגיות, מצב רפואי או היסטוריה של הפרעות אכילה, התייעצו עם דיאטנית או דיאטן מוסמכים.
           </p>
@@ -169,20 +200,35 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
             </div>
           )}
           {error && (
-            <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
-              {error}
-            </p>
+            <div className="space-y-2 rounded-xl bg-red-500/10 px-4 py-3">
+              <p role="alert" className="text-sm font-semibold text-red-300">
+                {error}
+              </p>
+              {lastFailed && (
+                <button
+                  onClick={retrySend}
+                  disabled={loading || !online}
+                  className="rounded-xl border border-red-500/40 px-4 py-2 text-sm font-bold text-red-300 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  נסה שוב
+                </button>
+              )}
+            </div>
           )}
           <div ref={endRef} />
         </div>
       )}
+
+      <div className="mt-6">
+        <FoodLog targets={plan.targets} retention={retention} onRetentionChange={onRetentionChange} />
+      </div>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
-        className="sticky bottom-24 mt-6 flex items-end gap-2 rounded-3xl border border-stone-800 bg-stone-900/95 p-2 backdrop-blur"
+        className="sticky bottom-24 mt-6 flex items-end gap-2 rounded-2xl border border-stone-800 bg-stone-900/95 p-2 backdrop-blur"
       >
         <textarea
           dir="auto"
@@ -201,13 +247,19 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
         />
         <button
           type="submit"
-          disabled={!input.trim() || loading}
+          disabled={!input.trim() || loading || !online}
           aria-label="שליחה"
           className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-400 text-stone-950 transition-all hover:bg-emerald-300 active:scale-95 disabled:bg-stone-800 disabled:text-stone-600"
         >
           <ArrowUp className="h-5 w-5" strokeWidth={2.5} />
         </button>
       </form>
+      {!online && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-stone-400">
+          <WifiOff className="h-3.5 w-3.5" />
+          אין חיבור לאינטרנט — המאמן דורש רשת
+        </p>
+      )}
     </div>
   );
 }

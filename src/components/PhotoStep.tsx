@@ -10,6 +10,7 @@ type Props = {
   onSubmit: () => void;
   submitLabel?: string;
   title?: string;
+  disabled?: boolean;
 };
 
 const POSES: { pose: Pose; label: string; tips: string[] }[] = [
@@ -36,6 +37,7 @@ export default function PhotoStep({
   onSubmit,
   submitLabel = 'נתחו את מבנה הגוף שלי',
   title = 'שלוש תמונות קצרות',
+  disabled = false,
 }: Props) {
   const [active, setActive] = useState<Pose>('front');
   const [processing, setProcessing] = useState(false);
@@ -177,7 +179,7 @@ export default function PhotoStep({
         <p>התמונות אף פעם לא נשמרות בשרתים שלנו. אפשר לבחור לשמור אותן באופן פרטי במכשיר הזה, ב-Legacy שלכם.</p>
       </div>
 
-      <button onClick={onSubmit} disabled={doneCount < 3 || processing} className="btn-primary">
+      <button onClick={onSubmit} disabled={doneCount < 3 || processing || disabled} className="btn-primary">
         <Sparkles className="h-5 w-5" />
         {doneCount < 3 ? (
           3 - doneCount === 1 ? (
@@ -191,6 +193,9 @@ export default function PhotoStep({
           submitLabel
         )}
       </button>
+      {disabled && (
+        <p className="text-center text-sm font-semibold text-stone-400">אין חיבור לאינטרנט — הניתוח דורש רשת</p>
+      )}
     </div>
   );
 }

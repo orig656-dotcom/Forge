@@ -44,8 +44,8 @@ export default function ProfileStep({
   const [units, setUnits] = useState<Units>(initial?.units ?? 'metric');
   const [age, setAge] = useState(initial ? String(initial.age) : '');
   const [heightCm, setHeightCm] = useState(initial ? String(initial.heightCm) : '');
-  const [feet, setFeet] = useState(initial ? String(Math.floor(initial.heightCm / 2.54 / 12)) : '');
-  const [inches, setInches] = useState(initial ? String(Math.round((initial.heightCm / 2.54) % 12)) : '');
+  const [feet, setFeet] = useState(initial ? String(Math.floor(Math.round(initial.heightCm / 2.54) / 12)) : '');
+  const [inches, setInches] = useState(initial ? String(Math.round(initial.heightCm / 2.54) % 12) : '');
   const [weight, setWeight] = useState(
     initial ? String(initial.units === 'imperial' ? Math.round(initial.weightKg * 2.20462) : initial.weightKg) : '',
   );
@@ -59,9 +59,9 @@ export default function ProfileStep({
     if (next === 'imperial') {
       const cm = toNum(heightCm);
       if (!isNaN(cm)) {
-        const totalIn = cm / 2.54;
+        const totalIn = Math.round(cm / 2.54);
         setFeet(String(Math.floor(totalIn / 12)));
-        setInches(String(Math.round(totalIn % 12)));
+        setInches(String(totalIn % 12));
       }
       const kg = toNum(weight);
       if (!isNaN(kg)) setWeight(String(Math.round(kg * 2.20462)));
@@ -69,7 +69,7 @@ export default function ProfileStep({
       const totalIn = toNum(feet) * 12 + (toNum(inches) || 0);
       if (!isNaN(totalIn)) setHeightCm(String(Math.round(totalIn * 2.54)));
       const lb = toNum(weight);
-      if (!isNaN(lb)) setWeight(String(Math.round(lb / 2.20462)));
+      if (!isNaN(lb)) setWeight(String(Math.round((lb / 2.20462) * 10) / 10));
     }
     setUnits(next);
   };

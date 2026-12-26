@@ -84,12 +84,42 @@ export function computeTargets(profile: Profile, weightKg: number, activity: Act
   const kcal = Math.max(raw, floor);
 
   const proteinPerKg = goal === 'muscle_gain' ? 1.9 : 2.2;
-  const proteinG = Math.round(weightKg * proteinPerKg);
+  let proteinG = Math.round(weightKg * proteinPerKg);
   let fatG = Math.round(Math.max(weightKg * 0.8, (kcal * 0.2) / 9));
   if (kcal - proteinG * 4 - fatG * 9 < 0) fatG = Math.round((kcal * 0.2) / 9);
-  const carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+  let carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+
+  // Carbs floor: at least 50 g/day. Take the missing kcal from fat first (down to
+  // 0.5 g/kg or 15% of kcal, whichever is higher), then from protein (down to
+  // 1.6 g/kg); as a last resort shave the rest from fat. Total kcal (and the
+  // BMR safety floor above) never change — only the split between macros.
+  const CARBS_MIN_G = 50;
+  if (carbsG < CARBS_MIN_G) {
+    let needKcal = (CARBS_MIN_G - carbsG) * 4;
+    const fatMinG = Math.round(Math.max(weightKg * 0.5, (kcal * 0.15) / 9));
+    const fatTakeKcal = Math.min(Math.max(0, (fatG - fatMinG) * 9), needKcal);
+    fatG -= Math.round(fatTakeKcal / 9);
+    needKcal -= fatTakeKcal;
+    if (needKcal > 0) {
+      const proteinMinG = Math.round(weightKg * 1.6);
+      const proteinTakeKcal = Math.min(Math.max(0, (proteinG - proteinMinG) * 4), needKcal);
+      proteinG -= Math.round(proteinTakeKcal / 4);
+      needKcal -= proteinTakeKcal;
+    }
+    if (needKcal > 0) fatG = Math.max(0, fatG - Math.round(needKcal / 9));
+    carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+  }
 
   const macro = (grams: number, per: number): Macro => ({ grams, kcal: grams * per, pct: Math.round(((grams * per) / kcal) * 100) });
+  const protein = macro(proteinG, 4);
+  const fat = macro(fatG, 9);
+  const carbs = macro(carbsG, 4);
+  // Normalise the rounded percentages so they sum to exactly 100%.
+  const pctDiff = 100 - (protein.pct + fat.pct + carbs.pct);
+  if (pctDiff !== 0) {
+    const largest = [protein, fat, carbs].sort((a, b) => b.kcal - a.kcal)[0];
+    largest.pct += pctDiff;
+  }
 
   return {
     goal,
@@ -104,9 +134,9 @@ export function computeTargets(profile: Profile, weightKg: number, activity: Act
     floor,
     kcal,
     atFloor: kcal <= floor,
-    protein: macro(proteinG, 4),
-    fat: macro(fatG, 9),
-    carbs: macro(carbsG, 4),
+    protein,
+    fat,
+    carbs,
     proteinPerKg,
     proteinPerMeal: Math.round(proteinG / MEALS_PER_DAY),
   };

@@ -1,7 +1,10 @@
-import { Award, Dumbbell, Flame, Footprints, Layers, Lock, Shield, Shuffle, Trophy, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Award, Dumbbell, Flame, Footprints, Layers, Lock, Share2, Shield, Shuffle, Trophy, type LucideIcon } from 'lucide-react';
 import NumText from '@/components/NumText';
+import { Section } from '@/components/Section';
 import type { Badge, PR } from '@/lib/achievements';
 import { formatDate } from '@/lib/format';
+import { shareResultLabel, shareText } from '@/lib/share';
 import { formatLoad } from '@/lib/strength';
 import type { Units } from '@/types';
 
@@ -34,7 +37,7 @@ export function LatestPR({ prs, units }: { prs: PR[]; units: Units }) {
   const pr = prs[0];
   if (!pr) {
     return (
-      <section className="rounded-3xl border border-dashed border-stone-800 p-5">
+      <section className="rounded-2xl border border-dashed border-stone-800 p-4">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-400/10 text-amber-300">
             <Trophy className="h-5 w-5" />
@@ -75,13 +78,14 @@ export function LatestPR({ prs, units }: { prs: PR[]; units: Units }) {
 export function RecentPRs({ prs, units }: { prs: PR[]; units: Units }) {
   if (prs.length < 2) return null;
   return (
-    <section className="rounded-3xl border border-stone-800 bg-stone-900 p-5">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="font-extrabold text-white">שיאים אחרונים</h2>
+    <Section
+      title="שיאים אחרונים"
+      action={
         <span className="text-xs text-stone-500">
           <span className="num">{prs.length}</span> סה"כ
         </span>
-      </div>
+      }
+    >
       <ul className="divide-y divide-stone-800">
         {prs.slice(0, 5).map((pr, i) => (
           <li key={pr.id} className="flex items-center gap-3 py-2.5 text-sm">
@@ -94,25 +98,31 @@ export function RecentPRs({ prs, units }: { prs: PR[]; units: Units }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }
 
 export default function Achievements({ badges }: { badges: Badge[] }) {
   const earned = badges.filter((b) => b.earned).length;
   const ordered = [...badges].sort((a, b) => Number(b.earned) - Number(a.earned) || b.progress - a.progress);
+  const [shared, setShared] = useState<{ id: string; label: string } | null>(null);
+
+  const shareBadge = async (badge: Badge) => {
+    setShared({ id: badge.id, label: shareResultLabel(await shareText({ title: `הישג ב-Forge: ${badge.title}`, text: `הישג ב-Forge: ${badge.title} — ${badge.status}` })) });
+  };
   return (
-    <section className="rounded-3xl border border-stone-800 bg-stone-900 p-5">
-      <style>{SHINE_CSS}</style>
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="font-extrabold text-white">הישגים</h2>
+    <Section
+      title="הישגים"
+      action={
         <span className="text-xs text-stone-500">
           <span className="num">
             {earned}/{badges.length}
           </span>{' '}
           הושגו
         </span>
-      </div>
+      }
+    >
+      <style>{SHINE_CSS}</style>
       <div className="grid grid-cols-2 gap-2.5">
         {ordered.map((b) => {
           const Icon = ICONS[b.id] ?? Award;
@@ -137,6 +147,20 @@ export default function Achievements({ badges }: { badges: Badge[] }) {
               </div>
               <p className={`mt-2.5 text-sm font-extrabold leading-tight ${b.earned ? 'text-white' : 'text-stone-300'}`}>{b.title}</p>
               <p className="mt-1 text-[11px] leading-snug text-stone-500">{b.earned ? <NumText text={b.status} /> : b.description}</p>
+              {b.earned && (
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => shareBadge(b)}
+                    aria-label={`שיתוף ההישג ${b.title}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-stone-800 px-2.5 py-1 text-[11px] font-bold text-stone-300 transition-colors hover:bg-stone-700 hover:text-white"
+                  >
+                    <Share2 className="h-3 w-3" />
+                    שיתוף
+                  </button>
+                  {shared?.id === b.id && <p className="mt-1 text-[11px] font-semibold text-emerald-300">{shared.label}</p>}
+                </div>
+              )}
               {!b.earned && (
                 <>
                   <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-stone-800">
@@ -151,6 +175,6 @@ export default function Achievements({ badges }: { badges: Badge[] }) {
           );
         })}
       </div>
-    </section>
+    </Section>
   );
 }

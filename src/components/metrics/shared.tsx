@@ -29,13 +29,13 @@ export function MetricCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-stone-800 bg-stone-900 p-5 transition-colors hover:border-stone-700/80">
+    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4 transition-colors hover:border-stone-700/80">
       <div className="mb-4 flex items-center gap-3">
         <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${tone}`}>
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-extrabold text-white">{title}</h2>
+          <h2 className="text-base font-extrabold text-white">{title}</h2>
           {subtitle && <p className="text-xs text-stone-500">{subtitle}</p>}
         </div>
         {action && onAction && (

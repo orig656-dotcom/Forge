@@ -4,7 +4,32 @@ import { frequencyLabel } from '@/data/training';
 
 const BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
-async function callFunction<T>(name: string, payload: unknown): Promise<T> {
+export const ANALYSIS_TIMEOUT_MS = 75_000;
+
+export function isAbortError(e: unknown): boolean {
+  return e instanceof DOMException && e.name === 'AbortError';
+}
+
+type CallOptions = {
+  /** Aborts the request when signalled (e.g. user pressed cancel). */
+  signal?: AbortSignal;
+  /** Milliseconds after which the request is aborted. Defaults to no timeout. */
+  timeoutMs?: number;
+};
+
+async function callFunction<T>(name: string, payload: unknown, options: CallOptions = {}): Promise<T> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer =
+    options.timeoutMs !== undefined
+      ? setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, options.timeoutMs)
+      : undefined;
+  const onExternalAbort = () => controller.abort();
+  options.signal?.addEventListener('abort', onExternalAbort, { once: true });
+
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}/${name}`, {
@@ -14,9 +39,17 @@ async function callFunction<T>(name: string, payload: unknown): Promise<T> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
-  } catch {
+  } catch (e) {
+    if (isAbortError(e)) {
+      if (timedOut) throw new Error('הניתוח לקח יותר מדי זמן — נסו שוב.');
+      throw e;
+    }
     throw new Error('לא הצלחנו להתחבר לשרת. בדקו את החיבור ונסו שוב.');
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onExternalAbort);
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
@@ -91,25 +124,39 @@ export async function analyzePhysique(
   profile: Profile,
   photos: PhotoPayload[],
   previous?: { date: string; photos: PhotoPayload[] },
+  options: CallOptions = {},
 ): Promise<Analysis> {
   const strip = ({ pose, mediaType, data }: PhotoPayload) => ({ pose, mediaType, data });
-  const body = await callFunction<{ analysis?: unknown }>('analyze-physique', {
-    profile,
-    photos: photos.map(strip),
-    ...(previous ? { previous: { date: previous.date, photos: previous.photos.map(strip) } } : {}),
-  });
+  const body = await callFunction<{ analysis?: unknown }>(
+    'analyze-physique',
+    {
+      profile,
+      photos: photos.map(strip),
+      ...(previous ? { previous: { date: previous.date, photos: previous.photos.map(strip) } } : {}),
+    },
+    { timeoutMs: ANALYSIS_TIMEOUT_MS, ...options },
+  );
   if (!isAnalysis(body?.analysis)) throw new Error('הניתוח התקבל חלקי. נסו שוב.');
   return sanitizeAnalysis(body.analysis, !!previous);
 }
 
-export async function askNutritionCoach(profile: Profile, messages: ChatMessage[], context?: string): Promise<string> {
+export async function askNutritionCoach(
+  profile: Profile,
+  messages: ChatMessage[],
+  context?: string,
+  options: CallOptions = {},
+): Promise<string> {
   const trimmed = context?.trim().slice(0, 1500);
-  const body = await callFunction<{ reply?: unknown }>('coach', {
-    mode: 'chat',
-    profile,
-    messages,
-    ...(trimmed ? { context: trimmed } : {}),
-  });
+  const body = await callFunction<{ reply?: unknown }>(
+    'coach',
+    {
+      mode: 'chat',
+      profile,
+      messages,
+      ...(trimmed ? { context: trimmed } : {}),
+    },
+    options,
+  );
   if (typeof body?.reply !== 'string' || !body.reply) throw new Error('המאמן לא השיב. נסו שוב.');
   return body.reply;
 }
@@ -144,15 +191,19 @@ function cleanExercise(raw: unknown, index: number): Exercise | null {
 export async function generateWorkoutPlan(
   profile: Profile,
   prefs: WorkoutPrefs,
-  options: { avoid?: string[]; variationSeed?: number } = {},
+  options: { avoid?: string[]; variationSeed?: number } & CallOptions = {},
 ): Promise<WorkoutPlan> {
-  const body = await callFunction<{ plan?: Record<string, unknown> }>('coach', {
-    mode: 'workout',
-    profile,
-    prefs,
-    ...(options.avoid?.length ? { avoid: options.avoid.slice(0, 40).map((n) => n.slice(0, 80)) } : {}),
-    ...(Number.isInteger(options.variationSeed) ? { variationSeed: options.variationSeed } : {}),
-  });
+  const body = await callFunction<{ plan?: Record<string, unknown> }>(
+    'coach',
+    {
+      mode: 'workout',
+      profile,
+      prefs,
+      ...(options.avoid?.length ? { avoid: options.avoid.slice(0, 40).map((n) => n.slice(0, 80)) } : {}),
+      ...(Number.isInteger(options.variationSeed) ? { variationSeed: options.variationSeed } : {}),
+    },
+    options,
+  );
   const plan = body?.plan;
   const rawWeeks = Array.isArray(plan?.weeks) ? (plan.weeks as Record<string, unknown>[]) : [];
   const weeks: WorkoutWeek[] = rawWeeks

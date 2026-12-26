@@ -40,7 +40,7 @@ export default function CheckInHeader(props: Props) {
           {deltaText && <span className={`num rounded-md px-1.5 py-0.5 ${deltaTone}`}>{deltaText}</span>}
         </Chip>
         <Chip icon={<Flame className="h-3.5 w-3.5 text-amber-300" />}>
-          <span className="num">{streak.weeks}</span> שב׳ · <span className="num">{streak.days}</span> ימים
+          <span className="num">{streak.weeks}</span> שב׳ · <span className="num">{streak.days}</span> ימים (<span className="num">{streak.activeInRun}</span> פעילים)
         </Chip>
       </div>
     );
@@ -87,9 +87,9 @@ export default function CheckInHeader(props: Props) {
             <span className="num">{streak.weeks}</span> <span className="text-base font-bold text-stone-300">שבועות</span>
           </p>
           <p className="mt-1 text-sm font-semibold text-stone-300">
-            <span className="num">{streak.days}</span> ימים עקביים
+            <span className="num">{streak.days}</span> ימים עקביים · מתוכם <span className="num">{streak.activeInRun}</span> ימי אימון
           </p>
-          <p className="mt-1.5 text-[11px] leading-snug text-stone-500">ימי מנוחה, ריצות ואימוני לחימה נספרים ברצף</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-stone-500">הרצף נספר בימים קלנדריים (כולל ימי מנוחה); ריצות ואימוני לחימה נספרים כימי אימון</p>
         </div>
       </div>
     </section>

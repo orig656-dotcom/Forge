@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+        <string>Forge</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+	<!-- Privacy usage descriptions (Hebrew first, English fallback) -->
+	<key>NSCameraUsageDescription</key>
+	<string>Forge משתמשת במצלמה כדי לצלם תמונות גוף לניתוח מבנה הגוף והתקדמות. Forge uses the camera to take physique photos for body-composition analysis and progress tracking.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Forge צריכה גישה לגלריית התמונות כדי לבחור תמונות גוף קיימות לניתוח מבנה הגוף והתקדמות. Forge needs access to your photo library to select existing physique photos for body-composition analysis and progress tracking.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Forge שומרת תמונות ותוצאות ניתוח בגלריה שלך. Forge saves photos and analysis results to your photo library.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Forge קוראת נתוני משקל ואימונים מ-Apple Health כדי לעקוב אחר ההתקדמות שלך ולהתאים את התוכנית. Forge reads weight and workout data from Apple Health to track your progress and adapt your program.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Forge כותבת נתוני משקל ואימונים ל-Apple Health כדי לשמור את ההתקדמות שלך במקום אחד. Forge writes weight and workout data to Apple Health to keep your progress in one place.</string>
+</dict>
+</plist>

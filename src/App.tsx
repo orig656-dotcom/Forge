@@ -1,17 +1,55 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
+import AuthPanel from '@/components/AuthPanel';
+import BackupPanel from '@/components/BackupPanel';
+import DeleteAccount from '@/components/DeleteAccount';
+import HealthSettings from '@/components/HealthSettings';
+import HomeHero from '@/components/HomeHero';
+import InstallCard from '@/components/InstallCard';
+import ProgressStrip from '@/components/ProgressStrip';
+import NotificationSettings from '@/components/NotificationSettings';
+import ProScreen from '@/components/ProScreen';
+import UndoToast, { useUndoToast } from '@/components/UndoToast';
 import BottomNav, { TABS, type Tab } from '@/components/BottomNav';
 import Disclaimer from '@/components/Disclaimer';
+import { LegalLinks, LegalScreen, type LegalKind } from '@/components/LegalScreens';
 import ProfileStep from '@/components/ProfileStep';
+import RetentionHome from '@/components/RetentionHome';
+import ThemeSettings from '@/components/ThemeSettings';
 import Sheet from '@/components/Sheet';
-import ScanTab from '@/components/tabs/ScanTab';
-import LegacyTab from '@/components/tabs/LegacyTab';
-import TrainTab from '@/components/tabs/TrainTab';
-import FuelTab from '@/components/tabs/FuelTab';
-import ProgressTab from '@/components/tabs/ProgressTab';
-import { normalizeGoal } from '@/lib/activity';
+import StatusBanners from '@/components/StatusBanners';
+import { useAutoSync } from '@/lib/autoSync';
+import { useDailyLocalReminders } from '@/lib/notifications';
+import { normalizeGoal, activeDays } from '@/lib/activity';
+import { daysSinceLastActive } from '@/lib/retention';
+
+// Heavy tabs are code-split: each tab loads its own chunk only the first
+// time it is opened (see `visited` below), so the initial bundle stays
+// small. Tabs keep their state once visited — they are hidden, not unmounted.
+const ScanTab = lazy(() => import('@/components/tabs/ScanTab'));
+const LegacyTab = lazy(() => import('@/components/tabs/LegacyTab'));
+const TrainTab = lazy(() => import('@/components/tabs/TrainTab'));
+const FuelTab = lazy(() => import('@/components/tabs/FuelTab'));
+const ProgressTab = lazy(() => import('@/components/tabs/ProgressTab'));
+
+function TabFallback() {
+  return <p className="rounded-3xl border border-stone-800 bg-stone-900 p-5 text-center text-sm text-stone-400">טוען את הלשונית…</p>;
+}
+
+/**
+ * Thin wrapper so the daily-reminders hook lives in its own component: App
+ * early-returns before the profile exists, and hooks must not appear after
+ * that return (the hook count would change once the profile is created).
+ */
+function DailyReminders(props: { isTrainingDay: boolean; hasWeighedToday: boolean; daysSinceLastActive: number | null; lastLegacyDate: string | null }) {
+  useDailyLocalReminders(props);
+  return null;
+}
 import { deleteLegacy, listLegacy, saveLegacy } from '@/lib/legacyDb';
+import { addToProgramHistory, archivePlan, PROGRAM_HISTORY_KEY, type ProgramHistoryEntry } from '@/lib/programHistory';
+import type { RetentionState } from '@/lib/retention';
+import { QUESTS, levelForXp, questStatusForDay, streakWithFreeze, totalXp } from '@/lib/retention';
 import { useStoredState } from '@/lib/storage';
 import { exerciseKey } from '@/lib/strength';
 import type {
@@ -32,7 +70,7 @@ import type {
 
 const TITLES: Record<Tab, string> = {
   scan: 'סריקת מבנה גוף',
-  legacy: 'ה-Legacy שלך',
+  legacy: 'הצ׳ק-אינים שלך',
   train: 'אימונים',
   fuel: 'מאמן תזונה',
   progress: 'התקדמות',
@@ -49,12 +87,23 @@ function App() {
   const [lastAnalysis, setLastAnalysis] = useStoredState<Analysis | null>('lastAnalysis', null);
   const [plan, setPlanState] = useStoredState<WorkoutPlan | null>('plan', null);
   const [planHistory, setPlanHistory] = useStoredState<{ id: string; total: number }[]>('planHistory', []);
+  // Archived plans (full data) — separate from planHistory above, which only
+  // stores { id, total } for badges and must keep its shape.
+  const [programHistory, setProgramHistory] = useStoredState<ProgramHistoryEntry[]>(PROGRAM_HISTORY_KEY, []);
+  const { undo, showUndo, handleUndo, dismiss: dismissUndo } = useUndoToast();
   const [activities, setActivities] = useStoredState<ActivityLog[]>('activities', []);
   const [measurements, setMeasurements] = useStoredState<MeasurementEntry[]>('measurements', []);
   const [wellness, setWellness] = useStoredState<WellnessEntry[]>('wellness', []);
+  const [retention, setRetention] = useStoredState<RetentionState>('retention', { questDays: {}, freezesUsed: {} });
   const [tab, setTab] = useState<Tab>('scan');
   const [editing, setEditing] = useState(false);
+  const [legal, setLegal] = useState<LegalKind | null>(null);
   const [legacy, setLegacy] = useState<LegacyEntry[]>([]);
+  /** Tabs opened at least once — only those are mounted (and their chunk loaded). */
+  const [visited, setVisited] = useState<Tab[]>(['scan']);
+
+  // Automatic cloud sync when signed in (debounced, background, never blocking).
+  useAutoSync();
 
   useEffect(() => {
     listLegacy()
@@ -64,12 +113,58 @@ function App() {
 
   const go = useCallback((next: Tab) => {
     setTab(next);
+    setVisited((prev) => (prev.includes(next) ? prev : [...prev, next]));
     window.scrollTo({ top: 0 });
   }, []);
 
   const logWeight = (weightKg: number) => {
     const date = new Date().toISOString();
     setWeights((prev) => [...prev.filter((w) => !sameDay(w.date, date)), { date, weightKg }]);
+  };
+
+  // Deleting a weight entry syncs the profile weight to the newest remaining
+  // entry, so the profile never shows a deleted weight. If no entries remain,
+  // the profile weight is left unchanged. Undo restores the entry (at its
+  // original position) and the profile weight from before the delete.
+  const deleteWeight = (date: string) => {
+    const index = weights.findIndex((w) => w.date === date);
+    if (index === -1) return;
+    const removed = weights[index];
+    const prevProfileWeight = profile?.weightKg;
+    const remaining = weights.filter((w) => w.date !== date);
+    setWeights(remaining);
+    if (remaining.length) {
+      const newest = [...remaining].sort((a, b) => a.date.localeCompare(b.date))[remaining.length - 1];
+      setProfile((p) => (p ? { ...p, weightKg: newest.weightKg } : p));
+    }
+    showUndo('רשומת המשקל נמחקה', () => {
+      setWeights((prev) => {
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      });
+      if (prevProfileWeight !== undefined) setProfile((p) => (p ? { ...p, weightKg: prevProfileWeight } : p));
+    });
+  };
+
+  /** Delete one item from a stored list, with an undo toast that restores it at its original position. */
+  const deleteListItem = <T extends { id: string }>(
+    items: T[],
+    setItems: (next: T[] | ((prev: T[]) => T[])) => void,
+    id: string,
+    message: string,
+  ) => {
+    const index = items.findIndex((i) => i.id === id);
+    if (index === -1) return;
+    const removed = items[index];
+    setItems(items.filter((i) => i.id !== id));
+    showUndo(message, () => {
+      setItems((prev) => {
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      });
+    });
   };
 
   const saveProfile = (p: Profile) => {
@@ -92,8 +187,21 @@ function App() {
   };
 
   const removeLegacy = async (id: string) => {
+    const index = legacy.findIndex((e) => e.id === id);
+    const removed = legacy[index];
     await deleteLegacy(id);
     setLegacy((prev) => prev.filter((e) => e.id !== id));
+    // The confirm in LegacyDetail stays; undo is offered on top of it.
+    if (removed) {
+      showUndo('הצ׳ק-אין נמחק', async () => {
+        await saveLegacy(removed);
+        setLegacy((prev) => {
+          const next = [...prev];
+          next.splice(Math.min(index, next.length), 0, removed);
+          return next;
+        });
+      });
+    }
   };
 
   const toggleWorkout = (planId: string, key: string) =>
@@ -113,6 +221,12 @@ function App() {
     });
 
   const setPlan = (next: WorkoutPlan | null) => {
+    // A genuinely new plan replaces the current one: archive the old plan
+    // (full data) before it is lost. Same-id updates (e.g. swapping an
+    // exercise) are edits to the current plan, not a replacement.
+    if (next && plan && plan.id !== next.id) {
+      setProgramHistory((prev) => addToProgramHistory(prev, archivePlan(plan, profile?.goal ?? 'muscle_gain')));
+    }
     setPlanState(next);
     if (next) {
       const total = next.weeks.reduce((n, w) => n + w.days.length, 0);
@@ -120,11 +234,18 @@ function App() {
     }
   };
 
+  /** Switch back to a past plan. setPlan archives the current plan first, so nothing is lost. */
+  const restoreProgram = (entry: ProgramHistoryEntry) => {
+    setPlan(entry.plan);
+    setProgramHistory((prev) => prev.filter((e) => e.id !== entry.id));
+  };
+
   const upsertWellness = (entry: WellnessEntry) =>
     setWellness((prev) => [...prev.filter((w) => !sameDay(w.date, entry.date)), entry]);
 
   if (!profile) {
     return (
+      <>
       <div className="min-h-screen bg-stone-950">
         <header className="mx-auto flex max-w-lg items-center gap-3 px-4 pt-6">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-400 text-stone-950">
@@ -135,21 +256,87 @@ function App() {
         <main className="mx-auto max-w-lg space-y-8 px-4 pb-16 pt-8">
           <ProfileStep initial={null} onSubmit={saveProfile} submitLabel="בואו נתחיל" />
           <Disclaimer />
+          <LegalLinks onOpen={setLegal} />
         </main>
       </div>
+      <Sheet open={legal !== null} onClose={() => setLegal(null)} title="מסמכים משפטיים">
+        {legal && <LegalScreen kind={legal} onBack={() => setLegal(null)} />}
+      </Sheet>
+    </>
     );
   }
 
   const units = profile.units ?? 'metric';
   const suggestedFocus = lastAnalysis ? [...lastAnalysis.lagging].sort((a, b) => a.priority - b.priority).map((l) => l.muscle_group) : [];
 
+  // Today's session: the plan stores days as ordered lists per week with no
+  // weekday mapping, so "today" is the first incomplete session of the current
+  // (first open) week. Its name is the Hebrew day label.
+  const doneKeys = new Set(workoutLog.filter((l) => l.planId === plan?.id).map((l) => l.key));
+  const todayWeekIdx = plan ? plan.weeks.findIndex((w, wi) => w.days.some((_, di) => !doneKeys.has(`${wi}-${di}`))) : -1;
+  const todayDay =
+    todayWeekIdx >= 0 ? plan?.weeks[todayWeekIdx].days.find((_, di) => !doneKeys.has(`${todayWeekIdx}-${di}`)) : undefined;
+  const hasWeighedToday = weights.some((w) => sameDay(w.date, new Date().toISOString()));
+  // Home summary (ProgressStrip): XP/level, streak and quests done today —
+  // the same pure derivations RetentionHome uses for its detail sections.
+  const xp = totalXp(retention.questDays);
+  const level = levelForXp(xp);
+  const streak = streakWithFreeze(activeDays(workoutLog, exerciseLogs, activities), retention.freezesUsed);
+  const completedToday = questStatusForDay({ workoutLog, exerciseLogs, activities, weights, measurements, wellness });
+  // Current level from banked XP — drives content unlocks in the exercise library.
+  const currentLevel = level.level;
+
+  // Local daily reminders (workout day / weigh-in / streak at risk) — same
+  // getReminders() logic as RetentionHome, shown at most once a day as a
+  // Notification when reminders are enabled. See src/lib/notifications.ts.
+  const reminderProps = {
+    isTrainingDay: !!todayDay,
+    hasWeighedToday,
+    daysSinceLastActive: daysSinceLastActive(activeDays(workoutLog, exerciseLogs, activities)),
+    lastLegacyDate: legacy.length ? legacy[0].date : null,
+  };
+
   return (
     <div className="min-h-screen bg-stone-950">
       <AppHeader title={TITLES[tab]} onProfile={() => setEditing(true)} />
+      <DailyReminders {...reminderProps} />
+      <StatusBanners />
       <main className="mx-auto max-w-lg px-4 pb-28 pt-6">
+        <div className="mb-5 space-y-4">
+          <InstallCard />
+          <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} />
+          <ProgressStrip
+            streakDays={streak.days}
+            level={level.level}
+            levelName={level.name}
+            xp={xp}
+            xpProgress={level.progress}
+            xpIntoLevel={level.xpIntoLevel}
+            xpForNextLevel={level.xpForNextLevel}
+            questsDone={completedToday.length}
+            questsTotal={QUESTS.length}
+          />
+          <RetentionHome
+            weights={weights}
+            workoutLog={workoutLog}
+            exerciseLogs={exerciseLogs}
+            activities={activities}
+            measurements={measurements}
+            wellness={wellness}
+            legacy={legacy}
+            isTrainingDay={!!todayDay}
+            dayLabel={todayDay?.name}
+            hasWeighedToday={hasWeighedToday}
+            retention={retention}
+            onRetentionChange={setRetention}
+            onNavigate={go}
+          />
+        </div>
         {TABS.map(({ id }) => (
           <div key={id} hidden={tab !== id}>
-            {id === 'scan' && (
+            {(tab === id || visited.includes(id)) && (
+              <Suspense fallback={<TabFallback />}>
+                {id === 'scan' && (
               <ScanTab
                 profile={profile}
                 weights={weights}
@@ -170,15 +357,18 @@ function App() {
                 profile={profile}
                 plan={plan}
                 onPlanChange={setPlan}
+                programHistory={programHistory}
+                onRestoreProgram={restoreProgram}
                 suggestedFocus={suggestedFocus}
                 log={workoutLog}
                 exerciseLogs={exerciseLogs}
                 onToggle={toggleWorkout}
                 onLogExercise={logExercise}
+                currentLevel={currentLevel}
               />
             )}
             {id === 'fuel' && (
-              <FuelTab profile={profile} weights={weights} exerciseLogs={exerciseLogs} workoutLog={workoutLog} activities={activities} />
+              <FuelTab profile={profile} weights={weights} exerciseLogs={exerciseLogs} workoutLog={workoutLog} activities={activities} retention={retention} onRetentionChange={setRetention} />
             )}
             {id === 'progress' && (
               <ProgressTab
@@ -193,24 +383,39 @@ function App() {
                 measurements={measurements}
                 wellness={wellness}
                 onAddActivity={(a) => setActivities((prev) => [...prev, a])}
-                onDeleteActivity={(activityId) => setActivities((prev) => prev.filter((a) => a.id !== activityId))}
+                onDeleteActivity={(activityId) => deleteListItem(activities, setActivities, activityId, 'הפעילות נמחקה')}
                 onAddMeasurement={(m) => setMeasurements((prev) => [...prev, m])}
-                onDeleteMeasurement={(mId) => setMeasurements((prev) => prev.filter((m) => m.id !== mId))}
+                onDeleteMeasurement={(mId) => deleteListItem(measurements, setMeasurements, mId, 'המדידה נמחקה')}
                 onSetWellness={upsertWellness}
-                onDeleteExerciseLog={(logId) => setExerciseLogs((prev) => prev.filter((l) => l.id !== logId))}
+                onDeleteExerciseLog={(logId) => deleteListItem(exerciseLogs, setExerciseLogs, logId, 'תיעוד הסטים נמחק')}
+                retention={retention}
+                onRetentionChange={setRetention}
                 onAddWeight={(kg) => {
                   logWeight(kg);
                   setProfile((p) => (p ? { ...p, weightKg: kg } : p));
                 }}
-                onDeleteWeight={(date) => setWeights((prev) => prev.filter((w) => w.date !== date))}
+                onDeleteWeight={deleteWeight}
               />
+            )}
+              </Suspense>
             )}
           </div>
         ))}
       </main>
       <BottomNav active={tab} onChange={go} />
+      <UndoToast undo={undo} onUndo={handleUndo} onDismiss={dismissUndo} />
 
-      <Sheet open={editing} onClose={() => setEditing(false)} title="עריכת פרופיל">
+      <Sheet
+        open={editing}
+        onClose={() => {
+          setEditing(false);
+          setLegal(null);
+        }}
+        title="עריכת פרופיל"
+      >
+        {legal ? (
+          <LegalScreen kind={legal} onBack={() => setLegal(null)} />
+        ) : (
         <div className="space-y-6">
           <ProfileStep
             key={String(editing)}
@@ -223,8 +428,25 @@ function App() {
               setEditing(false);
             }}
           />
+          <ThemeSettings />
+          <NotificationSettings />
+          <HealthSettings
+            activities={activities}
+            workoutLog={workoutLog}
+            bodyWeightKg={profile?.weightKg}
+            onImportWeight={(kg) => {
+              logWeight(kg);
+              setProfile((p) => (p ? { ...p, weightKg: kg } : p));
+            }}
+          />
+          <BackupPanel />
+          <AuthPanel />
+          <ProScreen />
+          <DeleteAccount />
+          <LegalLinks onOpen={setLegal} />
           <Disclaimer />
         </div>
+        )}
       </Sheet>
     </div>
   );

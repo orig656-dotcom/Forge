@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, WifiOff } from 'lucide-react';
 import PhotoStep from '@/components/PhotoStep';
+import { BTN_PRIMARY } from '@/components/Section';
 import AnalyzingView from '@/components/AnalyzingView';
 import ResultsStep from '@/components/ResultsStep';
 import CheckInHeader from '@/components/CheckInHeader';
-import { analyzePhysique } from '@/lib/api';
+import { analyzePhysique, isAbortError } from '@/lib/api';
 import type {
   ActivityLog,
   Analysis,
@@ -34,6 +35,8 @@ type Phase = 'photos' | 'loading' | 'error' | 'results';
 
 const POSES: Pose[] = ['front', 'side', 'back'];
 const MAX_BASE64 = 2_000_000;
+/** sessionStorage key holding the 3 compressed photos while an analysis is running. */
+const SESSION_PHOTOS_KEY = 'forge.session-photos';
 
 function previousPayload(entry: LegacyEntry | undefined) {
   if (!entry) return undefined;
@@ -43,6 +46,56 @@ function previousPayload(entry: LegacyEntry | undefined) {
   });
   if (photos.some((p) => !p)) return undefined;
   return { date: entry.date, photos: photos as NonNullable<(typeof photos)[number]>[] };
+}
+
+/** True when a previous check-in exists but at least one of its photos is too large to send. */
+function previousTooLarge(entry: LegacyEntry | undefined): boolean {
+  if (!entry) return false;
+  return POSES.some((pose) => {
+    const match = /^data:image\/jpe?g;base64,(.+)$/.exec(entry.photos?.[pose] ?? '');
+    return !match || match[1].length > MAX_BASE64;
+  });
+}
+
+type StoredPhoto = Pick<CapturedPhoto, 'pose' | 'mediaType' | 'data'>;
+
+function persistSessionPhotos(photos: Partial<Record<Pose, CapturedPhoto>>): void {
+  try {
+    const stored: Partial<Record<Pose, StoredPhoto>> = {};
+    for (const pose of POSES) {
+      const p = photos[pose];
+      if (p) stored[pose] = { pose: p.pose, mediaType: p.mediaType, data: p.data };
+    }
+    sessionStorage.setItem(SESSION_PHOTOS_KEY, JSON.stringify(stored));
+  } catch {
+    // sessionStorage full or unavailable — the in-memory photos still work for this run.
+  }
+}
+
+function restoreSessionPhotos(): Partial<Record<Pose, CapturedPhoto>> {
+  try {
+    const raw = sessionStorage.getItem(SESSION_PHOTOS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<Record<Pose, StoredPhoto>>;
+    const out: Partial<Record<Pose, CapturedPhoto>> = {};
+    for (const pose of POSES) {
+      const p = parsed[pose];
+      if (p && typeof p.data === 'string' && p.data) {
+        out[pose] = { pose, mediaType: 'image/jpeg', data: p.data, previewUrl: `data:image/jpeg;base64,${p.data}` };
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function clearSessionPhotos(): void {
+  try {
+    sessionStorage.removeItem(SESSION_PHOTOS_KEY);
+  } catch {
+    // Nothing to do — the key is best-effort.
+  }
 }
 
 export default function ScanTab({
@@ -57,30 +110,81 @@ export default function ScanTab({
   onBuildPlan,
 }: Props) {
   const [phase, setPhase] = useState<Phase>('photos');
-  const [photos, setPhotos] = useState<Partial<Record<Pose, CapturedPhoto>>>({});
+  // Restore photos captured before a refresh interrupted an analysis.
+  const [photos, setPhotos] = useState<Partial<Record<Pose, CapturedPhoto>>>(() => restoreSessionPhotos());
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [compared, setCompared] = useState<LegacyEntry | undefined>(undefined);
   const [error, setError] = useState('');
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Warn before leaving while an analysis is in flight.
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [phase]);
 
   const run = async () => {
     if (!photos.front || !photos.side || !photos.back) return;
+    if (!navigator.onLine) {
+      setError('אין חיבור לאינטרנט — הניתוח דורש רשת. נסו שוב כשהחיבור יחזור.');
+      setPhase('error');
+      return;
+    }
     const prev = previousPayload(previousCheckIn) ? previousCheckIn : undefined;
     setCompared(prev);
     setPhase('loading');
     setError('');
+    persistSessionPhotos(photos);
     window.scrollTo({ top: 0 });
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const result = await analyzePhysique(profile, [photos.front, photos.side, photos.back], previousPayload(prev));
+      const result = await analyzePhysique(
+        profile,
+        [photos.front, photos.side, photos.back],
+        previousPayload(prev),
+        { signal: controller.signal },
+      );
+      clearSessionPhotos();
       setAnalysis(result);
       onAnalyzed(result);
       setPhase('results');
     } catch (e) {
+      if (isAbortError(e)) {
+        // User cancelled — back to the photos, which are still in state.
+        setPhase('photos');
+        return;
+      }
       setError(e instanceof Error ? e.message : 'משהו השתבש. נסו שוב.');
       setPhase('error');
+    } finally {
+      abortRef.current = null;
     }
   };
 
+  const cancel = () => {
+    abortRef.current?.abort();
+  };
+
   const restart = () => {
+    clearSessionPhotos();
     setPhotos({});
     setAnalysis(null);
     setCompared(undefined);
@@ -99,12 +203,13 @@ export default function ScanTab({
   };
 
   const headerProps = { profile, weights, workoutLog, exerciseLogs, activities };
+  const prevUnavailable = previousTooLarge(previousCheckIn);
 
-  if (phase === 'loading') return <AnalyzingView />;
+  if (phase === 'loading') return <AnalyzingView onCancel={cancel} />;
 
   if (phase === 'error') {
     return (
-      <div className="animate-fade-up space-y-6 py-8 text-center">
+      <div className="animate-fade-up space-y-4 py-8 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-500/10">
           <AlertCircle className="h-7 w-7 text-red-300" />
         </div>
@@ -113,7 +218,15 @@ export default function ScanTab({
           <p className="mt-2 text-stone-400">{error}</p>
         </div>
         <div className="space-y-3">
-          <button onClick={run} className="btn-primary">ניסיון חוזר לניתוח</button>
+          <button onClick={run} disabled={!online} className={BTN_PRIMARY}>
+            ניסיון חוזר לניתוח
+          </button>
+          {!online && (
+            <p className="flex items-center justify-center gap-1.5 text-sm font-semibold text-stone-400">
+              <WifiOff className="h-4 w-4" />
+              אין חיבור לאינטרנט — הניתוח דורש רשת
+            </p>
+          )}
           <button
             onClick={() => setPhase('photos')}
             className="w-full py-3 text-sm font-semibold text-stone-400 transition-colors hover:text-white"
@@ -136,6 +249,7 @@ export default function ScanTab({
         onSave={save}
         onBuildPlan={onBuildPlan}
         onRestart={restart}
+        currentWeightKg={profile.weightKg}
       />
     );
   }
@@ -143,8 +257,20 @@ export default function ScanTab({
   return (
     <div className="space-y-4">
       <CheckInHeader {...headerProps} previousDate={previousCheckIn?.date} compact />
+      {!online && (
+        <p className="flex items-center gap-2 rounded-2xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-semibold text-stone-300">
+          <WifiOff className="h-4 w-4 shrink-0" />
+          אין חיבור לאינטרנט — הניתוח דורש רשת
+        </p>
+      )}
+      {prevUnavailable && (
+        <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200">
+          לא הצלחנו לטעון את הצ׳ק-אין הקודם להשוואה
+        </p>
+      )}
       <PhotoStep
         photos={photos}
+        disabled={!online}
         onChange={(pose, photo) =>
           setPhotos((prev) => {
             const next = { ...prev };
