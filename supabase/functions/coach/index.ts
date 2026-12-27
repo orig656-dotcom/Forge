@@ -65,6 +65,7 @@ type WorkoutPrefs = {
   exclusions: string[];
   runDays: number;
   combatDays: number;
+  scope?: string;
 };
 type Variation = { avoid: string[]; variationSeed: number };
 
@@ -127,6 +128,7 @@ function validPrefs(p: unknown): WorkoutPrefs | null {
   const exclusions = stringList(x.exclusions, 10, 40);
   if (!focus || !exclusions) return null;
   if (!smallInt(x.runDays) || !smallInt(x.combatDays)) return null;
+  const scope = x.scope === "upper" || x.scope === "lower" ? x.scope : "full";
   return {
     environments: Array.from(new Set(x.environments)),
     split: x.split,
@@ -136,6 +138,7 @@ function validPrefs(p: unknown): WorkoutPrefs | null {
     exclusions,
     runDays: x.runDays,
     combatDays: x.combatDays,
+    scope,
   };
 }
 
@@ -211,6 +214,16 @@ const SPLIT_RULES: Record<string, string> = {
   upper_lower: 'Upper-Lower: alternate "פלג גוף עליון" and "פלג גוף תחתון"; when there are 2+ of each, make one heavier (strength) and one higher-volume, e.g. "פלג גוף עליון – כוח" / "פלג גוף עליון – נפח".',
   full_body: 'Full Body: every session trains the whole body; vary the main lifts and angles between sessions (e.g. "גוף מלא A", "גוף מלא B", "גוף מלא C").',
   bro: 'Bro Split: one major group per day – "חזה", "גב", "כתפיים", "רגליים", "ידיים". With fewer than 5 days combine sensibly (e.g. חזה וכתפיים, גב וידיים, רגליים); with 6 days add a lagging-muscle day.',
+};
+
+// Training scope ("מה לאמן?"): which part of the body the plan covers at all.
+// Split rules are reinterpreted inside the chosen scope, never across it.
+const SCOPE_RULES: Record<string, string> = {
+  full: "Training scope is the FULL BODY: train upper and lower body in a balanced way.",
+  upper:
+    "Training scope is UPPER BODY ONLY: every day trains the upper body only (chest, back, shoulders, arms). Never prescribe any leg or glute exercise — no squats, deadlifts, leg press, lunges, leg curls/extensions or calf work. Reinterpret the split within the upper body: PPL becomes push/pull alternating, AB becomes push/pull, upper_lower becomes heavy/volume upper-body days, full_body becomes upper-body full sessions, bro becomes chest/back/shoulders/arms days.",
+  lower:
+    "Training scope is LOWER BODY ONLY: every day trains legs and glutes only (quads, hamstrings, glutes, calves, plus core work). Never prescribe any upper-body exercise. Reinterpret the split within the lower body: bro becomes quads/hamstrings/glutes/calves days, PPL becomes quad-dominant / hamstring-and-glute alternating days, AB becomes two different lower-body days, upper_lower becomes heavy/volume lower-body days, full_body becomes lower-body full sessions.",
 };
 
 function exerciseCount(minutes: number) {
@@ -313,6 +326,7 @@ async function handleWorkout(apiKey: string, profile: Profile, prefs: WorkoutPre
 Structure:
 - Exactly 4 weeks, each with exactly ${prefs.daysPerWeek} training days.
 - ${SPLIT_RULES[prefs.split]}
+- ${SCOPE_RULES[prefs.scope ?? "full"]}
 - Each session fits about ${prefs.sessionMinutes} minutes: ${exerciseCount(prefs.sessionMinutes)} exercises.
 - Each day starts with exactly one main compound exercise (role "main"), followed by accessories (role "accessory"). A second main lift is allowed only for 75+ minute sessions.
 - Keep the same exercises in the same day slot across the 4 weeks and progress them with added sets, reps or load; week 4 may be a lighter consolidation week.
@@ -351,6 +365,7 @@ Respond only with JSON matching the schema.`,
         text: `${profileLine(profile)}
 Training environments: ${prefs.environments.join(", ")}.
 Split: ${prefs.split}, ${prefs.daysPerWeek} days per week, ${prefs.sessionMinutes} minutes per session.
+Training scope: ${prefs.scope ?? "full"} (${prefs.scope === "upper" ? "upper body only — no leg or glute exercises at all" : prefs.scope === "lower" ? "lower body only — no upper-body exercises at all" : "full body"}).
 Priority muscle groups: ${prefs.focus.length ? prefs.focus.join(", ") : "balanced full-body development"}.
 Extra weekly running days: ${prefs.runDays}. Extra weekly combat days: ${prefs.combatDays}.${variation.avoid.length ? `\nPrevious plan exercises (avoid list): ${variation.avoid.join("; ")}` : ""}`,
       }],

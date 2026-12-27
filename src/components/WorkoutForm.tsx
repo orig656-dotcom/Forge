@@ -12,7 +12,7 @@ import {
   frequencyLabel,
   recommendedSplit,
 } from '@/data/training';
-import type { SplitType, TrainingEnv, WorkoutPrefs } from '@/types';
+import type { SplitType, TrainingEnv, TrainingScope, WorkoutPrefs } from '@/types';
 
 type Props = {
   suggestedFocus: string[];
@@ -21,6 +21,14 @@ type Props = {
 };
 
 const COMMON_FOCUS = ['חזה', 'גב', 'כתפיים', 'ידיים', 'ישבן', 'רגליים', 'ליבה'];
+const LOWER_FOCUS = ['רגליים', 'ישבן', 'ליבה'];
+const SCOPE_OPTIONS: { id: TrainingScope; label: string; description: string }[] = [
+  { id: 'full', label: 'כל הגוף', description: 'תוכנית מאוזנת: פלג גוף עליון ורגליים' },
+  { id: 'upper', label: 'רק פלג גוף עליון', description: 'חזה, גב, כתפיים וידיים — בלי רגליים' },
+  { id: 'lower', label: 'רק פלג גוף תחתון', description: 'רגליים וישבן — בלי פלג גוף עליון' },
+];
+/** Splits that mandate leg days, so they don't fit an upper-body-only plan. */
+const LEG_MANDATING_SPLITS: SplitType[] = ['ab', 'ppl', 'upper_lower', 'full_body'];
 const MINUTES = [30, 45, 60, 75, 90];
 const MAX_FOCUS = 6;
 
@@ -29,6 +37,7 @@ export default function WorkoutForm({ suggestedFocus, initial, onGenerate }: Pro
   const [days, setDays] = useState(initial?.daysPerWeek ?? 4);
   const [minutes, setMinutes] = useState(initial?.sessionMinutes ?? 60);
   const [split, setSplit] = useState<SplitType>(initial?.split ?? recommendedSplit(initial?.daysPerWeek ?? 4));
+  const [scope, setScope] = useState<TrainingScope>(initial?.scope ?? 'full');
   const [focus, setFocus] = useState<string[]>(suggestedFocus.length ? suggestedFocus.slice(0, 3) : initial?.focus ?? []);
   const [exclusions, setExclusions] = useState<string[]>(initial?.exclusions ?? []);
   const [runDays, setRunDays] = useState(initial?.runDays ?? 0);
@@ -37,7 +46,9 @@ export default function WorkoutForm({ suggestedFocus, initial, onGenerate }: Pro
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [splitTouched, setSplitTouched] = useState(!!initial);
 
-  const focusOptions = Array.from(new Set([...suggestedFocus, ...COMMON_FOCUS]));
+  const focusOptions = Array.from(new Set([...suggestedFocus, ...COMMON_FOCUS])).filter((f) =>
+    scope === 'upper' ? f !== 'רגליים' && f !== 'ישבן' : scope === 'lower' ? LOWER_FOCUS.includes(f) : true,
+  );
   const customExclusions = exclusions.filter((e) => !EXCLUSION_PRESETS.includes(e));
   const recommended = recommendedSplit(days);
   const pool = equipmentPool(environments);
@@ -58,8 +69,28 @@ export default function WorkoutForm({ suggestedFocus, initial, onGenerate }: Pro
     setCustomText('');
   };
 
+  const changeScope = (next: TrainingScope) => {
+    setScope(next);
+    if (next === 'upper') {
+      if (LEG_MANDATING_SPLITS.includes(split)) {
+        setSplit('push_pull');
+        setSplitTouched(true);
+      }
+      setFocus((prev) => prev.filter((f) => f !== 'רגליים' && f !== 'ישבן'));
+    } else if (next === 'lower') {
+      if ([...LEG_MANDATING_SPLITS, 'push_pull'].includes(split)) {
+        setSplit('bro');
+        setSplitTouched(true);
+      }
+      setFocus((prev) => prev.filter((f) => LOWER_FOCUS.includes(f)));
+    } else {
+      setSplit(recommendedSplit(days));
+      setSplitTouched(true);
+    }
+  };
+
   const submit = () =>
-    onGenerate({ environments, split, daysPerWeek: days, sessionMinutes: minutes, focus, exclusions, runDays, combatDays });
+    onGenerate({ environments, split, daysPerWeek: days, sessionMinutes: minutes, focus, exclusions, runDays, combatDays, scope });
 
   return (
     <div className="animate-fade-up space-y-9">
@@ -143,7 +174,37 @@ export default function WorkoutForm({ suggestedFocus, initial, onGenerate }: Pro
       </section>
 
       <section>
-        <SectionTitle step={3} title="חלוקת אימונים" hint="איך מחלקים את הגוף בין ימי האימון." />
+        <SectionTitle step={3} title="מה לאמן?" hint="אפשר להתמקד רק בפלג גוף אחד — התוכנית תיבנה רק סביבו." />
+        <div className="grid gap-2 sm:grid-cols-3">
+          {SCOPE_OPTIONS.map(({ id, label, description }) => {
+            const active = scope === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => changeScope(id)}
+                className={`relative flex flex-col items-start gap-1 rounded-2xl border p-3 text-start transition-all active:scale-[0.98] ${
+                  active ? 'border-emerald-400 bg-emerald-400/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'
+                }`}
+              >
+                <span className={`text-sm font-extrabold ${active ? 'text-white' : 'text-stone-200'}`}>{label}</span>
+                <span className="text-xs leading-relaxed text-stone-400">{description}</span>
+                <span
+                  className={`absolute end-3 top-3 grid h-5 w-5 place-items-center rounded-full border transition-colors ${
+                    active ? 'border-emerald-400 bg-emerald-400 text-stone-950' : 'border-stone-700'
+                  }`}
+                >
+                  {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle step={4} title="חלוקת אימונים" hint="איך מחלקים את הגוף בין ימי האימון." />
         <div className="grid grid-cols-2 gap-2">
           {SPLITS.map(({ id, label, description }) => {
             const active = split === id;
@@ -188,7 +249,7 @@ export default function WorkoutForm({ suggestedFocus, initial, onGenerate }: Pro
 
       <section>
         <SectionTitle
-          step={4}
+          step={5}
           title="שרירים בעדיפות"
           hint={suggestedFocus.length > 0 ? 'נבחרו מראש לפי הסריקה האחרונה שלך' : undefined}
           aside={

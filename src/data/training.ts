@@ -1,4 +1,4 @@
-import type { SplitType, TrainingEnv, WorkoutPrefs } from '@/types';
+import type { SplitType, TrainingEnv, TrainingScope, WorkoutPrefs } from '@/types';
 
 export type EnvMeta = { id: TrainingEnv; label: string; description: string; equipment: string[] };
 
@@ -68,6 +68,8 @@ export function sanitizePrefs(p: unknown): WorkoutPrefs | null {
     Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : d;
   const strings = (v: unknown, max: number) =>
     Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string').slice(0, max) : [];
+  const scope: TrainingScope =
+    x.scope === 'upper' || x.scope === 'lower' || x.scope === 'full' ? x.scope : 'full';
   return {
     environments,
     split: x.split as SplitType,
@@ -77,5 +79,6 @@ export function sanitizePrefs(p: unknown): WorkoutPrefs | null {
     exclusions: strings(x.exclusions, 10),
     runDays: int(x.runDays, 0, 4, 0),
     combatDays: int(x.combatDays, 0, 4, 0),
+    scope,
   };
 }

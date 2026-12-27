@@ -1,6 +1,7 @@
 import type { AlignmentLine, Analysis, CapturedPhoto, ChatMessage, MarkKind, PhotoMark, Pose, PoseAnnotations, Profile, WorkoutPlan, WorkoutPrefs } from '@/types';
 import type { Exercise, WorkoutWeek } from '@/types';
 import { frequencyLabel } from '@/data/training';
+import { effectivePrefsForScope, filterWeeksByScope } from '@/lib/planScope';
 
 const BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
@@ -193,12 +194,15 @@ export async function generateWorkoutPlan(
   prefs: WorkoutPrefs,
   options: { avoid?: string[]; variationSeed?: number } & CallOptions = {},
 ): Promise<WorkoutPlan> {
+  // Client-side scope enforcement: the deployed coach ignores `scope`, so
+  // steer the request via focus + exclusions and filter the plan afterwards.
+  const effectivePrefs = effectivePrefsForScope(prefs);
   const body = await callFunction<{ plan?: Record<string, unknown> }>(
     'coach',
     {
       mode: 'workout',
       profile,
-      prefs,
+      prefs: effectivePrefs,
       ...(options.avoid?.length ? { avoid: options.avoid.slice(0, 40).map((n) => n.slice(0, 80)) } : {}),
       ...(Number.isInteger(options.variationSeed) ? { variationSeed: options.variationSeed } : {}),
     },
@@ -206,21 +210,24 @@ export async function generateWorkoutPlan(
   );
   const plan = body?.plan;
   const rawWeeks = Array.isArray(plan?.weeks) ? (plan.weeks as Record<string, unknown>[]) : [];
-  const weeks: WorkoutWeek[] = rawWeeks
-    .map((w, wi) => ({
-      week: Number.isInteger(w?.week) ? (w.week as number) : wi + 1,
-      theme: str(w?.theme),
-      days: (Array.isArray(w?.days) ? (w.days as Record<string, unknown>[]) : [])
-        .map((d, di) => ({
-          name: str(d?.name, 80) || `אימון ${di + 1}`,
-          focus: str(d?.focus, 120),
-          exercises: (Array.isArray(d?.exercises) ? d.exercises : [])
-            .map(cleanExercise)
-            .filter((e): e is Exercise => !!e),
-        }))
-        .filter((d) => d.exercises.length > 0),
-    }))
-    .filter((w) => w.days.length > 0);
+  const weeks: WorkoutWeek[] = filterWeeksByScope(
+    rawWeeks
+      .map((w, wi) => ({
+        week: Number.isInteger(w?.week) ? (w.week as number) : wi + 1,
+        theme: str(w?.theme),
+        days: (Array.isArray(w?.days) ? (w.days as Record<string, unknown>[]) : [])
+          .map((d, di) => ({
+            name: str(d?.name, 80) || `אימון ${di + 1}`,
+            focus: str(d?.focus, 120),
+            exercises: (Array.isArray(d?.exercises) ? d.exercises : [])
+              .map(cleanExercise)
+              .filter((e): e is Exercise => !!e),
+          }))
+          .filter((d) => d.exercises.length > 0),
+      }))
+      .filter((w) => w.days.length > 0),
+    prefs.scope,
+  );
   if (!plan || typeof plan.title !== 'string' || weeks.length === 0) throw new Error('התוכנית התקבלה חלקית. נסו שוב.');
 
   const altsBySlot = new Map<string, string[]>();

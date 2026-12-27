@@ -58,6 +58,7 @@ export type LegacyEntry = {
 
 export type TrainingEnv = 'gym' | 'calisthenics' | 'home_dumbbells' | 'park' | 'running' | 'field' | 'combat';
 export type SplitType = 'ab' | 'ppl' | 'push_pull' | 'upper_lower' | 'full_body' | 'bro';
+export type TrainingScope = 'full' | 'upper' | 'lower';
 
 export type WorkoutPrefs = {
   environments: TrainingEnv[];
@@ -68,6 +69,7 @@ export type WorkoutPrefs = {
   exclusions: string[];
   runDays: number;
   combatDays: number;
+  scope?: TrainingScope;
 };
 
 export type Exercise = {
