@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { CalendarDays, Check, Dumbbell, Layers, Sparkles } from 'lucide-react';
 import { PROGRAMS, PROGRAM_GOAL_LABELS, programExerciseName, type ReadyProgram } from '@/data/programs';
 import { DIFFICULTY_LABELS } from '@/data/exercises';
-import { ProBadge } from '@/components/ProScreen';
 
 type Props = {
   /** Called when the user picks a program. The parent converts it with
@@ -11,13 +10,9 @@ type Props = {
   /** Id of the program already in use, if any — its card shows "בשימוש". */
   activeProgramId?: string | null;
   disabled?: boolean;
-  /** Whether the user has Pro — Pro programs are locked without it. */
-  isProUser?: boolean;
-  /** Called when the user taps a locked Pro program. */
-  onShowPro?: () => void;
 };
 
-export default function ProgramPicker({ onSelect, activeProgramId, disabled, isProUser = false, onShowPro }: Props) {
+export default function ProgramPicker({ onSelect, activeProgramId, disabled }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   return (
@@ -33,7 +28,6 @@ export default function ProgramPicker({ onSelect, activeProgramId, disabled, isP
       {PROGRAMS.map((program) => {
         const isActive = activeProgramId === program.id;
         const expanded = expandedId === program.id;
-        const isLocked = Boolean(program.isPro) && !isProUser;
         const exerciseCount = program.days.reduce((n, d) => n + d.exercises.length, 0);
         return (
           <article key={program.id} className="animate-fade-up overflow-hidden rounded-3xl border border-stone-800 bg-stone-900">
@@ -42,7 +36,6 @@ export default function ProgramPicker({ onSelect, activeProgramId, disabled, isP
                 <div>
                   <p className="flex items-center gap-2 text-lg font-extrabold text-white">
                     {program.he}
-                    {program.isPro && <ProBadge />}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-stone-400">{program.description}</p>
                 </div>
@@ -97,29 +90,22 @@ export default function ProgramPicker({ onSelect, activeProgramId, disabled, isP
               )}
 
               <button
-                onClick={() => (isLocked ? onShowPro?.() : onSelect(program))}
+                onClick={() => onSelect(program)}
                 disabled={disabled || isActive}
                 className={`mt-4 w-full rounded-2xl px-4 py-3 text-sm font-extrabold transition-colors ${
                   isActive
                     ? 'cursor-default bg-stone-800 text-emerald-300'
-                    : isLocked
-                      ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40 hover:bg-amber-400/25'
-                      : 'bg-emerald-400 text-stone-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-600'
+                    : 'bg-emerald-400 text-stone-950 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-600'
                 }`}
               >
                 {isActive ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="h-4 w-4" /> תוכנית זו בשימוש
                   </span>
-                ) : isLocked ? (
-                  'תוכנית Pro — לצפייה בתכונות Pro'
                 ) : (
                   'בחירת תוכנית זו'
                 )}
               </button>
-              {isLocked && (
-                <p className="mt-2 text-center text-xs font-semibold text-amber-300">תוכנית הכוח המתקדמת זמינה ב-Pro. התשלום ייפתח בהמשך.</p>
-              )}
             </div>
           </article>
         );

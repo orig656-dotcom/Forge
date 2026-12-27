@@ -3,7 +3,6 @@ import { AlertCircle, BookOpen, ClipboardList, Loader2 } from 'lucide-react';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
 import ProgramHistory from '@/components/ProgramHistory';
 import ProgramPicker from '@/components/ProgramPicker';
-import ProScreen from '@/components/ProScreen';
 import WorkoutForm from '@/components/WorkoutForm';
 import WorkoutPlanView from '@/components/WorkoutPlanView';
 import { programToWorkoutPlan } from '@/data/programs';
@@ -46,7 +45,6 @@ export default function TrainTab({ profile, plan, onPlanChange, programHistory, 
   const [view, setView] = useState<View>('plan');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showPro, setShowPro] = useState(false);
 
   const generate = async (prefs: WorkoutPrefs) => {
     setLoading(true);
@@ -103,20 +101,9 @@ export default function TrainTab({ profile, plan, onPlanChange, programHistory, 
             <p>{error}</p>
           </div>
         )}
-        {showPro ? (
-          <div className="space-y-3">
-            <button onClick={() => setShowPro(false)} className="text-sm font-bold text-emerald-300 hover:text-emerald-200">
-              חזרה לתוכניות המוכנות
-            </button>
-            <ProScreen />
-          </div>
-        ) : (
-          <ProgramPicker
+        <ProgramPicker
             onSelect={(program) => onPlanChange(programToWorkoutPlan(program))}
-            isProUser={false}
-            onShowPro={() => setShowPro(true)}
           />
-        )}
         {/* No key on WorkoutForm: suggestedFocus seeds the focus only on first mount
             (useState initialiser), so a new analysis must not wipe choices already filled in. */}
         <WorkoutForm suggestedFocus={suggestedFocus} initial={lastPrefs} onGenerate={generate} />

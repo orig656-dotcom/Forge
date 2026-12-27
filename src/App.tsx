@@ -9,7 +9,6 @@ import HomeHero from '@/components/HomeHero';
 import InstallCard from '@/components/InstallCard';
 import ProgressStrip from '@/components/ProgressStrip';
 import NotificationSettings from '@/components/NotificationSettings';
-import ProScreen from '@/components/ProScreen';
 import UndoToast, { useUndoToast } from '@/components/UndoToast';
 import BottomNav, { TABS, type Tab } from '@/components/BottomNav';
 import Disclaimer from '@/components/Disclaimer';
@@ -446,7 +445,6 @@ function App() {
           />
           <BackupPanel />
           <AuthPanel />
-          <ProScreen />
           <DeleteAccount />
           <LegalLinks onOpen={setLegal} />
           <Disclaimer />
