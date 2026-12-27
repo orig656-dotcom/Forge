@@ -421,3 +421,4 @@ Deno.serve(async (req: Request) => {
     return json({ error: "משהו השתבש. נסו שוב." }, 500);
   }
 });
+// Redeploy: point frontend at the new Supabase project (olrowtdmyegickrvmfac).
