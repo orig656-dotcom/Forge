@@ -13,8 +13,12 @@ type Props = {
   previous?: LegacyEntry;
   canSave: boolean;
   onSave: () => Promise<void>;
-  onBuildPlan: () => void;
+  /** When omitted, no "build plan" button is shown (e.g. guest scan). */
+  onBuildPlan?: () => void;
   onRestart: () => void;
+  restartLabel?: string;
+  /** Guest (one-time friend) result: different hero title, no comparison card. */
+  guest?: boolean;
   /** Current body weight in kg, when known — for the comparison share text. */
   currentWeightKg?: number;
 };
@@ -25,7 +29,7 @@ const PRIORITY_STYLES = [
   { label: 'הבא בתור', badge: 'bg-sky-400/15 text-sky-200', ring: 'border-stone-800' },
 ];
 
-export default function ResultsStep({ analysis, header, photos, previous, canSave, onSave, onBuildPlan, onRestart, currentWeightKg }: Props) {
+export default function ResultsStep({ analysis, header, photos, previous, canSave, onSave, onBuildPlan, onRestart, restartLabel, guest, currentWeightKg }: Props) {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
   // Priority 1 = highest (per the Edge Function prompt), so sort ascending;
@@ -67,7 +71,7 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
 
       <section className="animate-fade-up rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-500 p-6 text-stone-950">
         <div className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider">
-          <Trophy className="h-4 w-4" /> תמונת המצב של הגוף שלכם
+          <Trophy className="h-4 w-4" /> {guest ? 'תמונת המצב של גוף החבר' : 'תמונת המצב של הגוף שלכם'}
         </div>
         <p className="mt-3 text-lg font-semibold">{analysis.summary}</p>
       </section>
@@ -105,7 +109,7 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
 
       {photos && <PhotoAnnotations photos={photos} annotations={analysis.annotations ?? []} alignmentNote={analysis.alignment_note} />}
 
-      {photos && <ComparisonCard comparison={analysis.comparison} previous={previous} currentPhotos={photos} currentWeightKg={currentWeightKg} />}
+      {photos && !guest && <ComparisonCard comparison={analysis.comparison} previous={previous} currentPhotos={photos} currentWeightKg={currentWeightKg} />}
 
       <section className="animate-fade-up space-y-3 [animation-delay:100ms]">
         <SectionTitle icon={<Award className="h-5 w-5 text-emerald-400" />} title="נקודות חוזק" />
@@ -164,11 +168,13 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
 
       <Disclaimer />
 
-      <button onClick={onBuildPlan} className="btn-primary">
-        <Dumbbell className="h-5 w-5" /> בניית תוכנית סביב התוצאות
-      </button>
+      {onBuildPlan && (
+        <button onClick={onBuildPlan} className="btn-primary">
+          <Dumbbell className="h-5 w-5" /> בניית תוכנית סביב התוצאות
+        </button>
+      )}
       <button onClick={onRestart} className="btn-primary bg-stone-800 text-white hover:bg-stone-700">
-        <RefreshCw className="h-5 w-5" /> סריקה חדשה
+        <RefreshCw className="h-5 w-5" /> {restartLabel ?? 'סריקה חדשה'}
       </button>
     </div>
   );

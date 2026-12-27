@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, WifiOff } from 'lucide-react';
+import { AlertCircle, Users, WifiOff } from 'lucide-react';
 import PhotoStep from '@/components/PhotoStep';
+import GuestScan from '@/components/GuestScan';
 import { BTN_PRIMARY } from '@/components/Section';
 import AnalyzingView from '@/components/AnalyzingView';
 import ResultsStep from '@/components/ResultsStep';
@@ -110,6 +111,8 @@ export default function ScanTab({
   onBuildPlan,
 }: Props) {
   const [phase, setPhase] = useState<Phase>('photos');
+  /** 'guest' opens the one-time friend scan — a separate flow that never touches the user's own data. */
+  const [mode, setMode] = useState<'own' | 'guest'>('own');
   // Restore photos captured before a refresh interrupted an analysis.
   const [photos, setPhotos] = useState<Partial<Record<Pose, CapturedPhoto>>>(() => restoreSessionPhotos());
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -205,6 +208,10 @@ export default function ScanTab({
   const headerProps = { profile, weights, workoutLog, exerciseLogs, activities };
   const prevUnavailable = previousTooLarge(previousCheckIn);
 
+  // One-time friend scan: its own screen, its own state — nothing of it
+  // reaches the user's profile, plan, check-ins or history.
+  if (mode === 'guest') return <GuestScan onExit={() => setMode('own')} />;
+
   if (phase === 'loading') return <AnalyzingView onCancel={cancel} />;
 
   if (phase === 'error') {
@@ -281,6 +288,23 @@ export default function ScanTab({
         }
         onSubmit={run}
       />
+      <div className="rounded-3xl border border-sky-400/30 bg-sky-400/5 p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-400/15 text-sky-300">
+            <Users className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-white">סריקה חד-פעמית של חבר</p>
+            <p className="mt-0.5 text-sm text-stone-400">סורקים חבר פעם אחת — התוצאה לא נשמרת אצלכם, והתמונות שלו לא נשמרות.</p>
+          </div>
+        </div>
+        <button
+          onClick={() => setMode('guest')}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 px-6 py-3 text-sm font-extrabold text-stone-950 transition-all hover:bg-sky-300 active:scale-[0.98]"
+        >
+          <Users className="h-5 w-5" /> סריקת חבר חד-פעמית
+        </button>
+      </div>
     </div>
   );
 }
