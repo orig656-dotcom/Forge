@@ -170,7 +170,7 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
   return (
     <section className={compact ? 'space-y-4' : 'space-y-4 rounded-3xl border border-stone-800 bg-stone-900 p-5'}>
       <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sky-400/15 text-sky-300">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
           {configured ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
         </div>
         <div>
@@ -199,7 +199,7 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
       ) : user ? (
         <div className="space-y-3">
           <div className="flex items-center gap-3 rounded-2xl bg-stone-800/60 px-4 py-3">
-            <UserRound className="h-5 w-5 shrink-0 text-sky-300" />
+            <UserRound className="h-5 w-5 shrink-0 text-emerald-300" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white">מחוברים כ־</p>
               <p className="truncate text-sm text-stone-300" dir="ltr">
@@ -222,7 +222,7 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
             <button
               onClick={handleSyncUp}
               disabled={syncBusy}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-sky-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-emerald-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
             >
               <RefreshCw className={`h-4 w-4 ${syncBusy ? 'animate-spin' : ''}`} />
               סנכרון עכשיו (העלאה לענן)
@@ -271,7 +271,7 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-2xl border border-stone-700 bg-stone-800 px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-2xl border border-stone-700 bg-stone-800 px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:border-emerald-400 focus:outline-none"
             />
           </label>
 
@@ -286,13 +286,13 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="לפחות 6 תווים"
-                  className="w-full rounded-2xl border border-stone-700 bg-stone-800 px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-2xl border border-stone-700 bg-stone-800 px-4 py-3 text-sm text-white placeholder:text-stone-500 focus:border-emerald-400 focus:outline-none"
                 />
               </label>
               <button
                 onClick={handlePasswordAuth}
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-sky-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-emerald-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
               >
                 {isSignUp ? 'יצירת חשבון' : 'התחברות'}
               </button>
@@ -308,7 +308,7 @@ export default function AuthPanel({ onSignedIn, compact = false }: Props) {
               <button
                 onClick={handleMagicLink}
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-sky-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-emerald-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-stone-800 disabled:text-stone-500"
               >
                 <Mail className="h-4 w-4" />
                 שליחת קישור התחברות
