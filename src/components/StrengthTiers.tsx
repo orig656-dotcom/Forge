@@ -106,7 +106,7 @@ export function TierBadge({ tier, size = 'md' }: { tier: number; size?: 'sm' | '
     return (
       <span className={`inline-flex items-center gap-1 rounded-xl bg-stone-800/80 font-extrabold text-stone-500 ring-1 ring-stone-700 ${size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1.5 text-xs'}`}>
         <Lock className="h-3 w-3" />
-        Unranked
+        ללא דירוג
       </span>
     );
   }
@@ -215,7 +215,7 @@ function SlotCard({
 
             <div className="mt-4">
               <div className="mb-1.5 flex justify-between text-[11px] font-semibold">
-                <span className={tier?.text ?? 'text-stone-500'}>{tier?.name ?? 'Unranked'}</span>
+                <span className={tier?.text ?? 'text-stone-500'}>{tier?.name ?? 'ללא דירוג'}</span>
                 <span className={next?.text ?? 'text-emerald-300'}>{next?.name ?? 'הדרגה הגבוהה ביותר'}</span>
               </div>
               <div className="h-2.5 overflow-hidden rounded-full bg-stone-800">

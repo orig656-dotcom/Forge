@@ -40,7 +40,9 @@ export default function CheckInHeader(props: Props) {
           {deltaText && <span className={`num rounded-md px-1.5 py-0.5 ${deltaTone}`}>{deltaText}</span>}
         </Chip>
         <Chip icon={<Flame className="h-3.5 w-3.5 text-amber-300" />}>
-          <span className="num">{streak.weeks}</span> שב׳ · <span className="num">{streak.days}</span> ימים (<span className="num">{streak.activeInRun}</span> פעילים)
+          <span className="whitespace-nowrap">
+            <span className="num">{streak.weeks}</span> שב׳ · <span className="num">{streak.days}</span> ימים (<span className="num">{streak.activeInRun}</span> פעילים)
+          </span>
         </Chip>
       </div>
     );

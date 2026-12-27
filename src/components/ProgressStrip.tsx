@@ -38,8 +38,8 @@ export default function ProgressStrip({
         </p>
       </div>
 
-      <div className="min-w-0 flex-[1.5] border-x border-stone-800 px-2.5">
-        <p className="flex items-center gap-1.5 truncate text-sm font-extrabold text-white">
+      <div className="min-w-0 flex-[2] border-x border-stone-800 px-3">
+        <p className="flex items-center gap-1.5 text-sm font-extrabold text-white">
           <Trophy className="h-4 w-4 shrink-0 text-emerald-400" />
           <span className="truncate">
             רמה {level} · {levelName}
@@ -54,9 +54,16 @@ export default function ProgressStrip({
         >
           <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.round(xpProgress * 100)}%` }} />
         </div>
-        <p className="mt-1 truncate text-[11px] leading-none text-stone-500">
-          {xp} XP
-          {xpForNextLevel > 0 ? ` · עוד ${xpForNextLevel - xpIntoLevel} לרמה הבאה` : ' · רמה מקסימלית'}
+        <p className="mt-1 text-[11px] leading-snug text-stone-500">
+          <span className="whitespace-nowrap">{xp} XP</span>
+          {xpForNextLevel > 0 ? (
+            <>
+              {' · '}
+              <span className="whitespace-nowrap">עוד {xpForNextLevel - xpIntoLevel} לרמה הבאה</span>
+            </>
+          ) : (
+            ' · רמה מקסימלית'
+          )}
         </p>
       </div>
 

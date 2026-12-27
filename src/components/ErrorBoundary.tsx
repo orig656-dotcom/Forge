@@ -9,13 +9,25 @@ type Props = {
 
 type State = {
   hasError: boolean;
+  /** The error that was caught, shown in the details section for diagnosis. */
+  error: Error | null;
 };
 
-export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false };
+/** A failed lazy chunk load: React.lazy caches the rejected import, so a
+ * plain retry rethrows the same error forever — only a full page reload
+ * fetches the chunk again. */
+function isChunkLoadError(error: Error | null): boolean {
+  if (!error) return false;
+  return /failed to fetch dynamically imported module|loading chunk|chunkloaderror|importing a module script failed/i.test(
+    error.message,
+  );
+}
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+export default class ErrorBoundary extends Component<Props, State> {
+  state: State = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: { componentStack: string }): void {
@@ -23,7 +35,13 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   private retry = () => {
-    this.setState({ hasError: false });
+    // A chunk-load failure cannot be fixed by re-rendering: the rejected
+    // dynamic import is cached, so reload the page to fetch it again.
+    if (isChunkLoadError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, error: null });
   };
 
   private resetData = async () => {
@@ -46,6 +64,14 @@ export default class ErrorBoundary extends Component<Props, State> {
         <p className="mt-2 max-w-xs text-sm text-stone-400">
           האפליקציה נתקלה בשגיאה לא צפויה. הנתונים שלכם נשמרים במכשיר — אפשר לנסות שוב, או לאפס את הנתונים ולהתחיל מחדש.
         </p>
+        {this.state.error && (
+          <details className="mt-4 w-full max-w-xs rounded-xl border border-stone-800 bg-stone-900 p-3 text-start">
+            <summary className="cursor-pointer text-xs font-bold text-stone-400">פרטי השגיאה</summary>
+            <p dir="ltr" className="mt-2 break-words text-left font-mono text-[11px] leading-relaxed text-stone-500">
+              {this.state.error.message}
+            </p>
+          </details>
+        )}
         <div className="mt-8 w-full max-w-xs space-y-3">
           <button onClick={this.retry} className="btn-primary">
             נסה שוב

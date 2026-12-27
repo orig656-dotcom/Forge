@@ -205,6 +205,7 @@ function MediaSlot({
   unlockLevel?: number;
 }) {
   const [playing, setPlaying] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
   const media = exercise.media;
 
   if (!locked && media && playing) {
@@ -262,7 +263,7 @@ function MediaSlot({
               </span>
               <span className="text-xs font-semibold text-stone-400">צפייה בהדגמה</span>
             </button>
-          ) : ytLink?.kind === 'video' ? (
+          ) : ytLink?.kind === 'video' && !thumbFailed ? (
             <button
               onClick={() => setPlaying(true)}
               aria-label={`ניגון הדגמת וידאו: ${exercise.he}`}
@@ -272,6 +273,7 @@ function MediaSlot({
                 src={youtubeThumbnailUrl(ytLink.id)}
                 alt=""
                 loading="lazy"
+                onError={() => setThumbFailed(true)}
                 className="absolute inset-0 h-full w-full object-cover"
               />
               <span className="absolute inset-0 bg-black/20 transition-colors group-hover:bg-black/10" />
@@ -279,6 +281,19 @@ function MediaSlot({
                 <Play className="h-7 w-7 translate-x-0.5 fill-current text-white group-hover:text-stone-950" />
               </span>
               <span className="relative text-xs font-semibold text-white drop-shadow">צפייה בסרטון ההדגמה</span>
+            </button>
+          ) : ytLink?.kind === 'video' ? (
+            // Thumbnail failed to load: fall back to the plain play button
+            // instead of a broken-image icon.
+            <button
+              onClick={() => setPlaying(true)}
+              aria-label={`ניגון הדגמת וידאו: ${exercise.he}`}
+              className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
+            >
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur transition-all group-hover:scale-110 group-hover:bg-emerald-400 group-hover:text-stone-950">
+                <Play className="h-7 w-7 translate-x-0.5 fill-current text-white group-hover:text-stone-950" />
+              </span>
+              <span className="text-xs font-semibold text-stone-400">צפייה בסרטון ההדגמה</span>
             </button>
           ) : exercise.videoUrl ? (
             <a

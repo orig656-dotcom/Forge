@@ -35,7 +35,7 @@ export default function ProgramHistory({ history, currentPlanId, onRestore }: Pr
             <li key={`${entry.id}-${entry.savedAt}`} className="overflow-hidden rounded-2xl border border-stone-800 bg-stone-950">
               <div className="flex items-center gap-3 p-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-white">{entry.title}</p>
+                  <p className="text-sm font-bold leading-snug text-white line-clamp-2">{entry.title}</p>
                   <p className="mt-0.5 text-xs text-stone-500">
                     {formatDate(entry.savedAt)} · {GOAL_LABELS[entry.goal]} · <span className="num">{planSessionCount(entry.plan)}</span> אימונים
                     {isCurrent && <span className="ms-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">נוכחית</span>}

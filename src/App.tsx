@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import AuthPanel from '@/components/AuthPanel';
@@ -27,11 +27,16 @@ import { daysSinceLastActive } from '@/lib/retention';
 // Heavy tabs are code-split: each tab loads its own chunk only the first
 // time it is opened (see `visited` below), so the initial bundle stays
 // small. Tabs keep their state once visited — they are hidden, not unmounted.
-const ScanTab = lazy(() => import('@/components/tabs/ScanTab'));
-const LegacyTab = lazy(() => import('@/components/tabs/LegacyTab'));
-const TrainTab = lazy(() => import('@/components/tabs/TrainTab'));
-const FuelTab = lazy(() => import('@/components/tabs/FuelTab'));
-const ProgressTab = lazy(() => import('@/components/tabs/ProgressTab'));
+// lazyRetry: a chunk fetch can fail once (flaky network / service-worker
+// handover after a redeploy) and React.lazy would cache that rejection and
+// crash the app until a refresh, so a failed import is retried once.
+import { lazyRetry } from '@/lib/lazyRetry';
+
+const ScanTab = lazyRetry(() => import('@/components/tabs/ScanTab'));
+const LegacyTab = lazyRetry(() => import('@/components/tabs/LegacyTab'));
+const TrainTab = lazyRetry(() => import('@/components/tabs/TrainTab'));
+const FuelTab = lazyRetry(() => import('@/components/tabs/FuelTab'));
+const ProgressTab = lazyRetry(() => import('@/components/tabs/ProgressTab'));
 
 function TabFallback() {
   return <p className="rounded-3xl border border-stone-800 bg-stone-900 p-5 text-center text-sm text-stone-400">טוען את הלשונית…</p>;
@@ -304,7 +309,7 @@ function App() {
       <main className="mx-auto max-w-lg px-4 pb-28 pt-6">
         <div className="mb-5 space-y-4">
           <InstallCard />
-          <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} />
+          <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} onRestAction={() => go('legacy')} />
           <ProgressStrip
             streakDays={streak.days}
             level={level.level}

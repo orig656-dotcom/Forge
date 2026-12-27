@@ -228,7 +228,7 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
           e.preventDefault();
           send(input);
         }}
-        className="sticky bottom-24 mt-6 flex items-end gap-2 rounded-2xl border border-stone-800 bg-stone-900/95 p-2 backdrop-blur"
+        className="sticky bottom-24 mt-6 flex items-end gap-2 rounded-2xl border border-stone-800 bg-stone-900 p-2 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]"
       >
         <textarea
           dir="auto"
@@ -260,6 +260,9 @@ export default function FuelTab({ profile, weights, exerciseLogs, workoutLog, ac
           אין חיבור לאינטרנט — המאמן דורש רשת
         </p>
       )}
+      {/* Spacer so the last content can scroll fully above the sticky chat bar
+          (and the bottom nav) instead of sliding underneath it. */}
+      <div aria-hidden className="h-24 shrink-0" />
     </div>
   );
 }

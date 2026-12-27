@@ -149,7 +149,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-extrabold text-white">{day.name}</span>
-                    <span className="block truncate text-xs text-stone-400">
+                    <span className="block text-xs leading-snug text-stone-400 line-clamp-2">
                       {day.focus} · <span className="num">{day.exercises.length}</span> תרגילים
                     </span>
                   </span>
