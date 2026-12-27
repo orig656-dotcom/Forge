@@ -37,7 +37,7 @@ export default function ProgramPicker({ onSelect, activeProgramId, disabled }: P
                   <p className="flex items-center gap-2 text-lg font-extrabold text-white">
                     {program.he}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-stone-400">{program.description}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-stone-300">{program.description}</p>
                 </div>
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                   <Dumbbell className="h-5 w-5" />
@@ -73,7 +73,7 @@ export default function ProgramPicker({ onSelect, activeProgramId, disabled }: P
                   {program.days.map((day) => (
                     <div key={day.name} className="rounded-2xl border border-stone-800 bg-stone-950/60 p-3">
                       <p className="text-sm font-bold text-white">{day.name}</p>
-                      <p className="text-xs text-stone-500">{day.focus}</p>
+                      <p className="text-xs text-stone-400">{day.focus}</p>
                       <ul className="mt-2 space-y-1">
                         {day.exercises.map((ex) => (
                           <li key={programExerciseName(ex)} className="flex items-baseline justify-between gap-2 text-sm">

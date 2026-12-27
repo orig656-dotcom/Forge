@@ -35,6 +35,7 @@ const ScanTab = lazyRetry(() => import('@/components/tabs/ScanTab'));
 const LegacyTab = lazyRetry(() => import('@/components/tabs/LegacyTab'));
 const TrainTab = lazyRetry(() => import('@/components/tabs/TrainTab'));
 const FuelTab = lazyRetry(() => import('@/components/tabs/FuelTab'));
+const CommunityTab = lazyRetry(() => import('@/components/tabs/CommunityTab'));
 const ProgressTab = lazyRetry(() => import('@/components/tabs/ProgressTab'));
 
 function TabFallback() {
@@ -77,6 +78,7 @@ const TITLES: Record<Tab, string> = {
   legacy: 'הצ׳ק-אינים שלך',
   train: 'אימונים',
   fuel: 'מאמן תזונה',
+  community: 'קהילה',
   progress: 'התקדמות',
 };
 
@@ -306,7 +308,11 @@ function App() {
       <DailyReminders {...reminderProps} />
       <StatusBanners />
       <main className="mx-auto max-w-lg px-4 pb-28 pt-6">
-        <div className="mb-5 space-y-4">
+        {/* Home header (install card, hero, progress strip, "היום שלי") —
+            visible only on the Scan tab, which is the home screen. It stays
+            mounted (hidden, not unmounted) on the other tabs so
+            RetentionHome's XP-banking and widget-sync effects keep running. */}
+        <div hidden={tab !== 'scan'} className="mb-5 space-y-4">
           <InstallCard />
           <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} onRestAction={() => go('legacy')} />
           <ProgressStrip
@@ -373,6 +379,9 @@ function App() {
             )}
             {id === 'fuel' && (
               <FuelTab profile={profile} weights={weights} exerciseLogs={exerciseLogs} workoutLog={workoutLog} activities={activities} retention={retention} onRetentionChange={setRetention} />
+            )}
+            {id === 'community' && (
+              <CommunityTab workoutLog={workoutLog} exerciseLogs={exerciseLogs} activities={activities} retention={retention} />
             )}
             {id === 'progress' && (
               <ProgressTab

@@ -36,7 +36,7 @@ export default function ProgramHistory({ history, currentPlanId, onRestore }: Pr
               <div className="flex items-center gap-3 p-3.5">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold leading-snug text-white line-clamp-2">{entry.title}</p>
-                  <p className="mt-0.5 text-xs text-stone-500">
+                  <p className="mt-0.5 text-xs text-stone-400">
                     {formatDate(entry.savedAt)} · {GOAL_LABELS[entry.goal]} · <span className="num">{planSessionCount(entry.plan)}</span> אימונים
                     {isCurrent && <span className="ms-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">נוכחית</span>}
                   </p>
@@ -68,7 +68,7 @@ export default function ProgramHistory({ history, currentPlanId, onRestore }: Pr
                           {week.days.map((day, di) => (
                             <li key={di} className="rounded-xl bg-stone-900 px-3 py-2">
                               <p className="text-sm font-semibold text-white">{day.name}</p>
-                              <p className="text-xs text-stone-500">
+                              <p className="text-xs text-stone-400">
                                 {day.focus} · <span className="num">{day.exercises.length}</span> תרגילים: {day.exercises.map((e) => e.name).join(' · ')}
                               </p>
                             </li>

@@ -4,8 +4,6 @@ import Achievements, { LatestPR, RecentPRs } from '@/components/Achievements';
 import { BarChart } from '@/components/Charts';
 import Challenges from '@/components/Challenges';
 import { Section } from '@/components/Section';
-import GroupBoard from '@/components/GroupBoard';
-import SocialLeaderboard from '@/components/SocialLeaderboard';
 import WeeklySummary from '@/components/WeeklySummary';
 import ActivityCard from '@/components/metrics/ActivityCard';
 import BodyWeightCard from '@/components/metrics/BodyWeightCard';
@@ -128,18 +126,6 @@ export default function ProgressTab(props: Props) {
         activities={activities}
         onJoin={joinChallenge}
         onLeave={leaveChallenge}
-      />
-      <GroupBoard
-        workoutLog={workoutLog}
-        exerciseLogs={exerciseLogs}
-        activities={activities}
-        retention={props.retention}
-      />
-      <SocialLeaderboard
-        workoutLog={workoutLog}
-        exerciseLogs={exerciseLogs}
-        activities={activities}
-        retention={props.retention}
       />
 
       <nav className="rounded-2xl border border-stone-800 bg-stone-950/90 p-1 backdrop-blur" aria-label="אזורי התקדמות">

@@ -1,12 +1,13 @@
-import { Dumbbell, Images, LineChart, ScanLine, Salad } from 'lucide-react';
+import { Dumbbell, Images, LineChart, ScanLine, Salad, Users } from 'lucide-react';
 
-export type Tab = 'scan' | 'legacy' | 'train' | 'fuel' | 'progress';
+export type Tab = 'scan' | 'legacy' | 'train' | 'fuel' | 'community' | 'progress';
 
 export const TABS: { id: Tab; label: string; icon: typeof ScanLine }[] = [
   { id: 'scan', label: 'סריקה', icon: ScanLine },
-  { id: 'legacy', label: "צ׳ק-אינים", icon: Images },
+  { id: 'legacy', label: 'צ׳ק-אין', icon: Images },
   { id: 'train', label: 'אימונים', icon: Dumbbell },
   { id: 'fuel', label: 'תזונה', icon: Salad },
+  { id: 'community', label: 'קהילה', icon: Users },
   { id: 'progress', label: 'התקדמות', icon: LineChart },
 ];
 
@@ -18,7 +19,7 @@ type Props = {
 export default function BottomNav({ active, onChange }: Props) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-900 bg-stone-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
-      <div className="mx-auto grid max-w-lg grid-cols-5">
+      <div className="mx-auto grid max-w-lg grid-cols-6">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = id === active;
           return (
@@ -35,7 +36,7 @@ export default function BottomNav({ active, onChange }: Props) {
               >
                 <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : ''}`} />
               </span>
-              <span className={`text-[11px] font-semibold ${isActive ? 'text-white' : 'text-stone-500'}`}>{label}</span>
+              <span className={`whitespace-nowrap text-[11px] font-semibold ${isActive ? 'text-white' : 'text-stone-500'}`}>{label}</span>
             </button>
           );
         })}

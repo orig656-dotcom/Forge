@@ -93,7 +93,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
             })}
           </div>
         )}
-        <p className="mt-2 text-sm text-stone-400">{plan.overview}</p>
+        <p className="mt-2 text-sm text-stone-300">{plan.overview}</p>
         <div className="mt-5">
           <div className="mb-2 flex justify-between text-xs font-semibold">
             <span className="text-stone-400">
@@ -152,7 +152,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-extrabold text-white">{day.name}</span>
-                    <span className="block text-xs leading-snug text-stone-400 line-clamp-2">
+                    <span className="block text-xs leading-snug text-stone-300 line-clamp-2">
                       {day.focus} · <span className="num">{day.exercises.length}</span> תרגילים
                     </span>
                   </span>
@@ -227,7 +227,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                                 {ex.sets} × {ex.reps}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-xs text-stone-500">
+                            <p className="mt-0.5 text-xs text-stone-400">
                               {lib ? `${lib.target} · ` : ''}מנוחה <span className="[unicode-bidi:isolate]">{ex.rest}</span>
                               {ex.note ? ` · ${ex.note}` : ''}
                             </p>
