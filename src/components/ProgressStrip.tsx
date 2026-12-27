@@ -67,9 +67,9 @@ export default function ProgressStrip({
         </p>
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-        <p className="truncate text-sm font-extrabold text-white">
+        <p className="whitespace-nowrap text-sm font-extrabold text-white">
           {questsDone}/{questsTotal} <span className="font-semibold text-stone-400">משימות</span>
         </p>
       </div>
