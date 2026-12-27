@@ -17,7 +17,10 @@ import ProfileStep from '@/components/ProfileStep';
 import RetentionHome from '@/components/RetentionHome';
 import ThemeSettings from '@/components/ThemeSettings';
 import Sheet from '@/components/Sheet';
+import SignInCard from '@/components/SignInCard';
 import StatusBanners from '@/components/StatusBanners';
+import { getSession, subscribeAuth } from '@/lib/authSync';
+import type { User } from '@supabase/supabase-js';
 import { useAutoSync } from '@/lib/autoSync';
 import { useDailyLocalReminders } from '@/lib/notifications';
 import { normalizeGoal, activeDays } from '@/lib/activity';
@@ -103,13 +106,44 @@ function App() {
   const [retention, setRetention] = useStoredState<RetentionState>('retention', { questDays: {}, freezesUsed: {} });
   const [tab, setTab] = useState<Tab>('scan');
   const [editing, setEditing] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [legacy, setLegacy] = useState<LegacyEntry[]>([]);
+  /** Signed-in account user, or null when signed out. Drives the header
+      sign-in pill and the home sign-in card — same session observation as
+      AuthPanel (getSession + subscribeAuth), no new auth mechanism. */
+  const [user, setUser] = useState<User | null>(null);
   /** Tabs opened at least once — only those are mounted (and their chunk loaded). */
   const [visited, setVisited] = useState<Tab[]>(['scan']);
 
   // Automatic cloud sync when signed in (debounced, background, never blocking).
   useAutoSync();
+
+  // Observe the account session for the header sign-in pill / home card.
+  useEffect(() => {
+    let alive = true;
+    getSession()
+      .then((u) => {
+        if (alive) setUser(u);
+      })
+      .catch(() => {
+        /* local mode */
+      });
+    const unsubscribe = subscribeAuth((u) => {
+      if (alive) setUser(u);
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // A session appearing while the auth sheet is open (e.g. magic-link
+  // sign-in completing) closes the sheet — the header pill flips to the
+  // profile icon, which is the signed-in confirmation.
+  useEffect(() => {
+    if (user) setAuthOpen(false);
+  }, [user]);
 
   useEffect(() => {
     listLegacy()
@@ -304,7 +338,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-stone-950">
-      <AppHeader title={TITLES[tab]} onProfile={() => setEditing(true)} />
+      <AppHeader title={TITLES[tab]} signedIn={!!user} onProfile={() => setEditing(true)} onSignIn={() => setAuthOpen(true)} />
       <DailyReminders {...reminderProps} />
       <StatusBanners />
       <main className="mx-auto max-w-lg px-4 pb-28 pt-6">
@@ -315,6 +349,7 @@ function App() {
         <div hidden={tab !== 'scan'} className="mb-5 space-y-4">
           <InstallCard />
           <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} onRestAction={() => go('legacy')} />
+          {!user && <SignInCard onSignIn={() => setAuthOpen(true)} />}
           <ProgressStrip
             streakDays={streak.days}
             level={level.level}
@@ -459,6 +494,15 @@ function App() {
           <Disclaimer />
         </div>
         )}
+      </Sheet>
+
+      {/* Standalone sign-in sheet: one tap from the header pill or the home
+          card, without going through the profile panel. Reuses AuthPanel;
+          the sheet closes on a successful sign-in (via onSignedIn, and via
+          the session effect above for any other sign-in path). The profile
+          panel keeps its own AuthPanel unchanged. */}
+      <Sheet open={authOpen} onClose={() => setAuthOpen(false)} title="התחברות">
+        <AuthPanel compact onSignedIn={() => setAuthOpen(false)} />
       </Sheet>
     </div>
   );

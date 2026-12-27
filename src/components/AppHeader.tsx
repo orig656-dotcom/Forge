@@ -1,12 +1,16 @@
-import { Dumbbell, UserRound } from 'lucide-react';
+import { Dumbbell, LogIn, UserRound } from 'lucide-react';
 import InstallButton from '@/components/InstallButton';
 
 type Props = {
   title: string;
+  /** True when an account session exists — the header then shows the profile icon. */
+  signedIn: boolean;
   onProfile: () => void;
+  /** Opens the sign-in sheet directly (one tap, no profile panel in between). */
+  onSignIn: () => void;
 };
 
-export default function AppHeader({ title, onProfile }: Props) {
+export default function AppHeader({ title, signedIn, onProfile, onSignIn }: Props) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-900 bg-stone-950/90 backdrop-blur-lg">
       <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
@@ -18,13 +22,23 @@ export default function AppHeader({ title, onProfile }: Props) {
           <p className="text-xs text-stone-400">{title}</p>
         </div>
         <InstallButton />
-        <button
-          onClick={onProfile}
-          aria-label="עריכת פרופיל"
-          className="grid h-10 w-10 place-items-center rounded-full border border-stone-800 bg-stone-900 text-stone-300 transition-all hover:border-emerald-400/60 hover:text-white active:scale-95"
-        >
-          <UserRound className="h-5 w-5" />
-        </button>
+        {signedIn ? (
+          <button
+            onClick={onProfile}
+            aria-label="עריכת פרופיל"
+            className="grid h-10 w-10 place-items-center rounded-full border border-stone-800 bg-stone-900 text-stone-300 transition-all hover:border-emerald-400/60 hover:text-white active:scale-95"
+          >
+            <UserRound className="h-5 w-5" />
+          </button>
+        ) : (
+          <button
+            onClick={onSignIn}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-emerald-400 px-4 text-sm font-extrabold text-stone-950 transition-all hover:bg-emerald-300 active:scale-95"
+          >
+            <LogIn className="h-4 w-4" />
+            התחברות
+          </button>
+        )}
       </div>
     </header>
   );

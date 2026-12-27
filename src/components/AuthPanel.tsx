@@ -17,6 +17,17 @@ import type { User } from '@supabase/supabase-js';
 
 type Status = { kind: 'ok' | 'error' | 'info'; text: string } | null;
 
+type Props = {
+  /** Called after a successful password sign-in (not sign-up, so the email-confirmation message stays visible). Used to close the auth sheet. */
+  onSignedIn?: () => void;
+  /**
+   * Compact mode for the standalone auth sheet: no card chrome (the sheet
+   * already provides it), no "חשבון וסנכרון" heading or sync-status pill —
+   * just the benefit line and the form. Behaviour is identical.
+   */
+  compact?: boolean;
+};
+
 function formatSyncTime(iso: string | null): string {
   if (!iso) return 'עדיין לא סונכרן במכשיר הזה';
   try {
@@ -33,7 +44,7 @@ function formatSyncTime(iso: string | null): string {
  * Works fully in local mode when Supabase is not configured — it just shows
  * that sync is unavailable and never blocks anything.
  */
-export default function AuthPanel() {
+export default function AuthPanel({ onSignedIn, compact = false }: Props) {
   const [user, setUser] = useState<User | null>(null);
   const [checked, setChecked] = useState(false);
   const [email, setEmail] = useState('');
@@ -89,6 +100,8 @@ export default function AuthPanel() {
           ? 'החשבון נוצר. אם נדרש אימות, בדקו את תיבת הדואר ולחצו על הקישור.'
           : 'התחברתם בהצלחה.',
       });
+      // Sign-in (not sign-up) closes the auth sheet when one is listening.
+      if (!isSignUp) onSignedIn?.();
     } else {
       setStatus({ kind: 'error', text: result.error });
     }
@@ -155,21 +168,23 @@ export default function AuthPanel() {
   };
 
   return (
-    <section className="space-y-4 rounded-3xl border border-stone-800 bg-stone-900 p-5">
+    <section className={compact ? 'space-y-4' : 'space-y-4 rounded-3xl border border-stone-800 bg-stone-900 p-5'}>
       <div className="flex items-start gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sky-400/15 text-sky-300">
           {configured ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
         </div>
         <div>
-          <h2 className="text-lg font-extrabold text-white">חשבון וסנכרון</h2>
+          {!compact && <h2 className="text-lg font-extrabold text-white">חשבון וסנכרון</h2>}
           <p className="mt-1 text-sm text-stone-400">
             {configured
               ? 'התחברו כדי לגבות את הנתונים בענן ולסנכרן אותם בין מכשירים. בלי חשבון, הכול נשמר רק במכשיר הזה.'
               : 'הסנכרון לענן עדיין לא הוגדר באפליקציה זו. בינתיים הכול נשמר רק במכשיר הזה.'}
           </p>
-          <div className="mt-2">
-            <SyncStatus />
-          </div>
+          {!compact && (
+            <div className="mt-2">
+              <SyncStatus />
+            </div>
+          )}
         </div>
       </div>
 
