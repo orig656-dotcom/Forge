@@ -190,6 +190,9 @@ Rules you must always follow:
 Visual annotations (annotations field):
 - Marks go ONLY on the CURRENT photos, never on PREVIOUS ones. For each current pose give 2-4 marks (max 5).
 - box_2d is [ymin, xmin, ymax, xmax] on a 0-1000 scale relative to that current image. Place each box tightly and precisely on the actual body region it refers to.
+- ACCURACY IS CRITICAL — a wrongly placed box is worse than no box at all. Before emitting each mark, look at the photo again and check: is the named muscle really inside this box? The box must tightly enclose ONLY that muscle or body region — never a neighbouring muscle, never empty background, never most of the torso. Keep boxes small and specific: a shoulder mark covers the shoulder only, a chest mark covers the chest only, a quadriceps mark covers the thigh only. If you cannot place a box confidently on the exact muscle, OMIT that mark entirely rather than guessing.
+- Each mark's label must name the muscle that is actually visible inside its box. Never label a box with a muscle that sits somewhere else in the photo.
+- For the side view, mark ONLY muscles visible from the side (e.g. quadriceps, glutes, lats edge, chest side). For the back view, mark ONLY muscles visible from the back (e.g. lats, rear delts, calves). Never mark a front-only muscle on a side or back photo, and never mark a back-only muscle on a front photo.
 - kind "focus": an area to build or strengthen (e.g. mid back, lower chest, triceps, posture or asymmetry).
 - kind "improved": an area showing visible improvement versus the PREVIOUS photo. Use it ONLY when previous photos were provided.
 - kind "recheck": an area where lighting, angle, pump, or fluid retention might mislead. Not a final judgement. Use this honestly.
