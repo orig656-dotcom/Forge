@@ -52,7 +52,7 @@ function DailyReminders(props: { isTrainingDay: boolean; hasWeighedToday: boolea
   return null;
 }
 import { deleteLegacy, listLegacy, saveLegacy } from '@/lib/legacyDb';
-import { addToProgramHistory, archivePlan, PROGRAM_HISTORY_KEY, type ProgramHistoryEntry } from '@/lib/programHistory';
+import { addToProgramHistory, archivePlan, PROGRAM_HISTORY_KEY, shouldArchivePlan, type ProgramHistoryEntry } from '@/lib/programHistory';
 import type { RetentionState } from '@/lib/retention';
 import { QUESTS, levelForXp, questStatusForDay, streakWithFreeze, totalXp } from '@/lib/retention';
 import { useStoredState } from '@/lib/storage';
@@ -227,11 +227,11 @@ function App() {
     });
 
   const setPlan = (next: WorkoutPlan | null) => {
-    // A genuinely new plan replaces the current one: archive the old plan
+    // A plan being replaced — or cleared to build a new one — is archived
     // (full data) before it is lost. Same-id updates (e.g. swapping an
     // exercise) are edits to the current plan, not a replacement.
-    if (next && plan && plan.id !== next.id) {
-      setProgramHistory((prev) => addToProgramHistory(prev, archivePlan(plan, profile?.goal ?? 'muscle_gain')));
+    if (shouldArchivePlan(plan, next)) {
+      setProgramHistory((prev) => addToProgramHistory(prev, archivePlan(plan!, profile?.goal ?? 'muscle_gain')));
     }
     setPlanState(next);
     if (next) {

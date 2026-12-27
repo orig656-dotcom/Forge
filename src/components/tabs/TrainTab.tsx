@@ -2,10 +2,8 @@ import { useState } from 'react';
 import { AlertCircle, BookOpen, ClipboardList, Loader2 } from 'lucide-react';
 import ExerciseLibrary from '@/components/ExerciseLibrary';
 import ProgramHistory from '@/components/ProgramHistory';
-import ProgramPicker from '@/components/ProgramPicker';
 import WorkoutForm from '@/components/WorkoutForm';
 import WorkoutPlanView from '@/components/WorkoutPlanView';
-import { programToWorkoutPlan } from '@/data/programs';
 import { sanitizePrefs } from '@/data/training';
 import { generateWorkoutPlan } from '@/lib/api';
 import { planExerciseNames } from '@/lib/planSwap';
@@ -101,9 +99,12 @@ export default function TrainTab({ profile, plan, onPlanChange, programHistory, 
             <p>{error}</p>
           </div>
         )}
-        <ProgramPicker
-            onSelect={(program) => onPlanChange(programToWorkoutPlan(program))}
-          />
+        <div>
+          <h2 className="text-xl font-extrabold text-white">בניית תוכנית אישית</h2>
+          <p className="mt-1 text-sm text-stone-400">
+            ענו על כמה שאלות והמאמן יבנה לכם תוכנית של 4 שבועות שמתאימה בדיוק לכם — היא נשמרת אוטומטית.
+          </p>
+        </div>
         {/* No key on WorkoutForm: suggestedFocus seeds the focus only on first mount
             (useState initialiser), so a new analysis must not wipe choices already filled in. */}
         <WorkoutForm suggestedFocus={suggestedFocus} initial={lastPrefs} onGenerate={generate} />

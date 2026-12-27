@@ -14,6 +14,18 @@ export type ProgramHistoryEntry = {
 
 const MAX_ENTRIES = 10;
 
+/**
+ * Should the current plan be archived before switching to `next`?
+ * Yes when a plan exists and it is being replaced by a different plan —
+ * and also when it is being cleared (next is null), e.g. the user tapped
+ * "build a new program": the old plan is archived first so it is not lost,
+ * and only then is the new one built. Same-id updates (e.g. swapping an
+ * exercise) are edits to the current plan, not a replacement.
+ */
+export function shouldArchivePlan(current: WorkoutPlan | null, next: WorkoutPlan | null): boolean {
+  return !!current && (!next || current.id !== next.id);
+}
+
 /** Snapshot of a plan being replaced, ready to prepend to the history list. */
 export function archivePlan(plan: WorkoutPlan, goal: Goal): ProgramHistoryEntry {
   return { id: plan.id, savedAt: new Date().toISOString(), goal, title: plan.title, plan };
