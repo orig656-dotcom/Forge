@@ -30,7 +30,7 @@ export default function ProgressStrip({
   questsTotal,
 }: Props) {
   return (
-    <section className="flex items-center gap-2 rounded-2xl border border-stone-800 bg-stone-900 px-3 py-3">
+    <section className="flex items-center gap-2 rounded-2xl border border-stone-800 bg-stone-900 px-2.5 py-3 min-[400px]:px-3">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Flame className="h-5 w-5 shrink-0 text-amber-400" />
         <p className="truncate text-sm font-extrabold text-white">
@@ -38,7 +38,7 @@ export default function ProgressStrip({
         </p>
       </div>
 
-      <div className="min-w-0 flex-[2] border-x border-stone-800 px-3">
+      <div className="min-w-0 flex-[2] border-x border-stone-800 px-2 min-[400px]:px-3">
         <p className="flex items-center gap-1.5 text-sm font-extrabold text-white">
           <Trophy className="h-4 w-4 shrink-0 text-emerald-400" />
           <span className="truncate">
@@ -70,7 +70,8 @@ export default function ProgressStrip({
       <div className="flex shrink-0 items-center justify-end gap-1.5">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
         <p className="whitespace-nowrap text-sm font-extrabold text-white">
-          {questsDone}/{questsTotal} <span className="font-semibold text-stone-400">משימות</span>
+          {questsDone}/{questsTotal}{' '}
+          <span className="hidden font-semibold text-stone-400 min-[400px]:inline">משימות</span>
         </p>
       </div>
     </section>
