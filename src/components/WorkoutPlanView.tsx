@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, BookOpen, Check, ChevronDown, NotebookPen, RefreshCw, ShieldCheck, Shuffle, TrendingUp } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Check, ChevronDown, Dumbbell, NotebookPen, Play, RefreshCw, ShieldCheck, Shuffle, TrendingUp } from 'lucide-react';
 import ExerciseCard from '@/components/ExerciseCard';
 import ExerciseLogger from '@/components/ExerciseLogger';
 import Sheet from '@/components/Sheet';
@@ -8,6 +8,7 @@ import { ENV_ICONS } from '@/components/envIcons';
 import { findLibraryExercise, type LibraryExercise } from '@/data/exercises';
 import { ENV_LABEL, SPLIT_META } from '@/data/training';
 import { revertExercise, swapExercise } from '@/lib/planSwap';
+import { parseYouTubeUrl, youtubeThumbnailUrl } from '@/lib/youtube';
 import { exerciseKey, formatSets } from '@/lib/strength';
 import type { Exercise, ExerciseLog, SetLog, Units, WorkoutLogEntry, WorkoutPlan } from '@/types';
 
@@ -161,9 +162,42 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                       {day.exercises.map((ex, ei) => {
                         const logged = sessionLog(key, ex.name);
                         const lib = findLibraryExercise(ex.name);
+                        const ytLink = lib?.videoUrl ? parseYouTubeUrl(lib.videoUrl) : null;
+                        const ytId = ytLink?.kind === 'video' ? ytLink.id : null;
                         return (
                           <li key={ei} className="py-3">
-                            <div className="flex items-baseline justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              {lib ? (
+                                <button
+                                  onClick={() => setTechnique(lib)}
+                                  aria-label={`צפייה בתרגיל: ${lib.he}`}
+                                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-800 transition-transform active:scale-95"
+                                >
+                                  <Dumbbell className="absolute inset-0 m-auto h-6 w-6 text-stone-600" />
+                                  {ytId && (
+                                    <img
+                                      src={youtubeThumbnailUrl(ytId)}
+                                      alt=""
+                                      loading="lazy"
+                                      className="absolute inset-0 h-full w-full object-cover"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                    />
+                                  )}
+                                  {ytId && (
+                                    <span className="absolute inset-0 grid place-items-center bg-black/25">
+                                      <Play className="h-6 w-6 fill-white text-white" />
+                                    </span>
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-stone-800">
+                                  <Dumbbell className="h-6 w-6 text-stone-600" />
+                                </span>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-baseline justify-between gap-3">
                               <span className="font-semibold text-white">
                                 {ex.role && (
                                   <span
@@ -190,7 +224,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                               </span>
                             </div>
                             <p className="mt-0.5 text-xs text-stone-500">
-                              מנוחה       <span className="[unicode-bidi:isolate]">{ex.rest}</span>
+                              {lib ? `${lib.target} · ` : ''}מנוחה <span className="[unicode-bidi:isolate]">{ex.rest}</span>
                               {ex.note ? ` · ${ex.note}` : ''}
                             </p>
                             {ex.originalName && (
@@ -215,6 +249,8 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                               >
                                 <ArrowLeftRight className="h-3.5 w-3.5" /> החלפה
                               </button>
+                            </div>
+                              </div>
                             </div>
                           </li>
                         );
