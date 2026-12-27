@@ -8,7 +8,7 @@ import { ENV_ICONS } from '@/components/envIcons';
 import { findLibraryExercise, type LibraryExercise } from '@/data/exercises';
 import { ENV_LABEL, SPLIT_META } from '@/data/training';
 import { revertExercise, swapExercise } from '@/lib/planSwap';
-import { parseYouTubeUrl, youtubeThumbnailUrl } from '@/lib/youtube';
+import { parseYouTubeUrl, youtubeEmbedUrl, youtubeThumbnailUrl } from '@/lib/youtube';
 import { exerciseKey, formatSets } from '@/lib/strength';
 import type { Exercise, ExerciseLog, SetLog, Units, WorkoutLogEntry, WorkoutPlan } from '@/types';
 
@@ -53,6 +53,8 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
   const [confirmNew, setConfirmNew] = useState(false);
   const [logging, setLogging] = useState<{ exercise: Exercise; sessionKey: string } | null>(null);
   const [technique, setTechnique] = useState<LibraryExercise | null>(null);
+  /** Exercise currently playing its demo video inline in its program row (no sheet, no scrolling). */
+  const [playing, setPlaying] = useState<string | null>(null);
   const [swapping, setSwapping] = useState<{ dayIndex: number; name: string } | null>(null);
   const swapTarget = swapping ? plan.weeks[weekIndex]?.days[swapping.dayIndex]?.exercises.find((e) => e.name === swapping.name) : undefined;
   const rules = plan.split || plan.rules?.length ? [...(plan.rules ?? []), VARIETY_RULE] : [];
@@ -164,13 +166,15 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                         const lib = findLibraryExercise(ex.name);
                         const ytLink = lib?.videoUrl ? parseYouTubeUrl(lib.videoUrl) : null;
                         const ytId = ytLink?.kind === 'video' ? ytLink.id : null;
+                        const playKey = `${key}:${ex.name}`;
+                        const isPlaying = playing === playKey;
                         return (
                           <li key={ei} className="py-3">
                             <div className="flex items-start gap-3">
                               {lib ? (
                                 <button
-                                  onClick={() => setTechnique(lib)}
-                                  aria-label={`צפייה בתרגיל: ${lib.he}`}
+                                  onClick={() => (ytId ? setPlaying(isPlaying ? null : playKey) : setTechnique(lib))}
+                                  aria-label={ytId ? `ניגון סרטון: ${lib.he}` : `הסבר טכני: ${lib.he}`}
                                   className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-800 transition-transform active:scale-95"
                                 >
                                   <Dumbbell className="absolute inset-0 m-auto h-6 w-6 text-stone-600" />
@@ -227,6 +231,18 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                               {lib ? `${lib.target} · ` : ''}מנוחה <span className="[unicode-bidi:isolate]">{ex.rest}</span>
                               {ex.note ? ` · ${ex.note}` : ''}
                             </p>
+                            {isPlaying && ytId && (
+                              <div className="mt-2 overflow-hidden rounded-xl">
+                                <iframe
+                                  src={youtubeEmbedUrl(ytId)}
+                                  title={`הדגמת וידאו: ${ex.name}`}
+                                  className="aspect-video w-full bg-black"
+                                  loading="lazy"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                  allowFullScreen
+                                />
+                              </div>
+                            )}
                             {ex.originalName && (
                               <p className="mt-0.5 text-[11px] text-sky-300/80">הוחלף במקום: {ex.originalName}</p>
                             )}
