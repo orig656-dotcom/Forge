@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { readLocalGroupProgress } from '@/lib/groups';
 import { listLegacy, saveLegacy } from '@/lib/legacyDb';
 import { readAllForgeStorage } from '@/lib/storage';
 import type { LegacyEntry } from '@/types';
@@ -21,6 +22,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 const TABLE = 'user_data';
+const GROUP_PROGRESS_TABLE = 'group_progress';
 const LAST_SYNC_KEY = 'forge.lastSyncAt';
 
 let client: SupabaseClient | null | undefined;
@@ -260,6 +262,36 @@ async function requireUser(): Promise<User | string> {
 }
 
 /**
+ * Upsert the signed-in user's shared group progress (training progress
+ * only — see groups.ts) so friends in their groups see it live. Best
+ * effort on purpose: a missing `group_progress` table (migration not
+ * applied yet), a network hiccup or anything else here must NEVER fail
+ * the main data sync — it is swallowed and retried on the next sync.
+ */
+async function syncGroupProgressBestEffort(c: SupabaseClient, user: User): Promise<void> {
+  try {
+    const local = readLocalGroupProgress(user.email);
+    if (!local) return;
+    await c.from(GROUP_PROGRESS_TABLE).upsert(
+      {
+        user_id: user.id,
+        display_name: local.displayName,
+        xp: local.progress.xp,
+        level: local.progress.level,
+        level_name: local.progress.levelName,
+        streak_days: local.progress.streakDays,
+        active_days_week: local.progress.activeDaysWeek,
+        last_workout_date: local.progress.lastWorkoutDate,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    );
+  } catch {
+    /* group progress is best-effort; the main sync already succeeded */
+  }
+}
+
+/**
  * Push this device's local data to the cloud (one row per user, last-write-wins).
  * Safe to call when not signed in — returns a Hebrew error and changes nothing.
  */
@@ -280,6 +312,8 @@ export async function syncUp(): Promise<SyncResult> {
       .from(TABLE)
       .upsert({ user_id: userOrError.id, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (error) return { ok: false, error: toHebrewError(error) };
+    // Keep the group board live too — best-effort, never blocks the sync.
+    await syncGroupProgressBestEffort(c, userOrError);
     const syncedAt = new Date().toISOString();
     recordSyncTime(syncedAt);
     return { ok: true, syncedAt };
