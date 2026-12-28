@@ -59,6 +59,7 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
   const [groupName, setGroupName] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [createdCode, setCreatedCode] = useState('');
+  const [createdGroupName, setCreatedGroupName] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -71,6 +72,10 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
     const result = await listMyGroups();
     if (result.ok) {
       setGroups(result.value);
+      // A previous load failure must not linger once a load succeeds.
+      // Safe: handleCreate/handleJoin/handleLeave set their success
+      // notice only after this load returns.
+      setNotice('');
       return result.value;
     }
     setNotice(result.error);
@@ -110,8 +115,10 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
 
   useEffect(() => {
     if (!user) return;
-    const name = getGroupDisplayName() ?? defaultDisplayName(user.email);
-    setDisplayName((prev) => prev || name);
+    // Load THIS user's stored name — replace whatever the field showed
+    // for a previous account on this device, never keep it.
+    const name = getGroupDisplayName(user.id) ?? defaultDisplayName(user.email);
+    setDisplayName(name);
     // Push my current progress so the board is live, then load my groups.
     void syncMyGroupProgress(name, myProgress).then(() => void loadGroups());
   }, [user, loadGroups, myProgress]);
@@ -128,7 +135,7 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
       setNotice('בחרו שם תצוגה של 1–30 תווים — זה השם שחברים יראו בלוח.');
       return false;
     }
-    setGroupDisplayName(displayName.trim());
+    setGroupDisplayName(displayName.trim(), user?.id ?? undefined);
     return true;
   };
 
@@ -140,6 +147,7 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
     const result = await createGroup(groupName, displayName);
     if (result.ok) {
       setCreatedCode(result.value.inviteCode);
+      setCreatedGroupName(groupName);
       setGroupName('');
       const next = await loadGroups();
       setSelectedId(result.value.id);
@@ -174,7 +182,7 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
   const handleShareCode = async (code: string, groupName: string) => {
     const result = await shareText({
       title: 'הזמנה לקבוצה ב-Forge',
-      text: `בואו לקבוצה ״${groupName}״ ב-Forge!\nקוד ההצטרפות: ${code}\n\nהדביקו את הקוד בקבוצות החיות בלשונית ההתקדמות כדי להצטרף ולראות את ההתקדמות אחד של השני.`,
+      text: `בואו לקבוצה ״${groupName}״ ב-Forge!\nקוד ההצטרפות: ${code}\n\nהדביקו את הקוד בקבוצות החיות בלשונית הקהילה כדי להצטרף ולראות את ההתקדמות אחד של השני.`,
     });
     setNotice(shareResultLabel(result));
   };
@@ -258,9 +266,22 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
               </button>
             </div>
             {createdCode && (
-              <p className="mt-3 break-all rounded-xl bg-stone-900 p-3 text-center font-mono text-sm font-bold tracking-wider text-emerald-300" dir="ltr">
-                {createdCode}
-              </p>
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-stone-900 p-2">
+                <p
+                  className="min-w-0 flex-1 break-all text-center font-mono text-sm font-bold tracking-wider text-emerald-300"
+                  dir="ltr"
+                >
+                  {createdCode}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleShareCode(createdCode, createdGroupName)}
+                  aria-label={`שיתוף קוד ההזמנה של ${createdGroupName}`}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-stone-700 text-stone-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+              </div>
             )}
           </div>
 

@@ -113,10 +113,26 @@ export function buildGroupProgress(input: GroupProgressInput): GroupProgress {
 /** Full localStorage key for the display name shown to group members. */
 export const GROUP_DISPLAY_NAME_KEY = 'forge.groupDisplayName';
 
-/** Display name the user chose for groups, or null when not set yet. */
-export function getGroupDisplayName(): string | null {
+/**
+ * Storage key for one user's display name. With a user id the name lives
+ * under `forge.groupDisplayName:<userId>`, so two accounts on the same
+ * device never share (or overwrite) each other's name. Without a user id
+ * the legacy device-wide key is used, so names saved before per-user keys
+ * still work.
+ */
+export function groupDisplayNameKey(userId?: string | null): string {
+  return userId ? `${GROUP_DISPLAY_NAME_KEY}:${userId}` : GROUP_DISPLAY_NAME_KEY;
+}
+
+/**
+ * Display name the user chose for groups, or null when not set yet.
+ * With a user id only that user's key is read — never the legacy key —
+ * so signing in as someone else on the same device cannot surface the
+ * previous account's name.
+ */
+export function getGroupDisplayName(userId?: string | null): string | null {
   try {
-    const raw = localStorage.getItem(GROUP_DISPLAY_NAME_KEY);
+    const raw = localStorage.getItem(groupDisplayNameKey(userId));
     return raw ? raw.trim().slice(0, 30) || null : null;
   } catch {
     return null;
@@ -124,9 +140,9 @@ export function getGroupDisplayName(): string | null {
 }
 
 /** Save the display name shown to group members. Never throws. */
-export function setGroupDisplayName(name: string): void {
+export function setGroupDisplayName(name: string, userId?: string | null): void {
   try {
-    localStorage.setItem(GROUP_DISPLAY_NAME_KEY, name.trim().slice(0, 30));
+    localStorage.setItem(groupDisplayNameKey(userId), name.trim().slice(0, 30));
   } catch {
     /* the name is only a label — a failed save must never break the app */
   }
@@ -269,9 +285,14 @@ function readRetention(): RetentionState {
  * Used by the automatic sync so the group board stays live without the
  * user doing anything. Returns null only when localStorage is unreadable.
  * `email` is used only to derive the default display name when the user
- * has not chosen one — the email itself is never shared.
+ * has not chosen one — the email itself is never shared. `userId` scopes
+ * the display-name read to that user (see getGroupDisplayName); without
+ * it the legacy device-wide key is read.
  */
-export function readLocalGroupProgress(email?: string | null): { displayName: string; progress: GroupProgress } | null {
+export function readLocalGroupProgress(
+  email?: string | null,
+  userId?: string | null,
+): { displayName: string; progress: GroupProgress } | null {
   try {
     const progress = buildGroupProgress({
       workoutLog: readJsonArray<WorkoutLogEntry>('forge.workoutLog'),
@@ -279,7 +300,7 @@ export function readLocalGroupProgress(email?: string | null): { displayName: st
       activities: readJsonArray<ActivityLog>('forge.activities'),
       retention: readRetention(),
     });
-    const displayName = getGroupDisplayName() ?? defaultDisplayName(email);
+    const displayName = getGroupDisplayName(userId) ?? defaultDisplayName(email);
     return { displayName, progress };
   } catch {
     return null;

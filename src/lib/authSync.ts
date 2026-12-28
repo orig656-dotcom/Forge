@@ -270,7 +270,7 @@ async function requireUser(): Promise<User | string> {
  */
 async function syncGroupProgressBestEffort(c: SupabaseClient, user: User): Promise<void> {
   try {
-    const local = readLocalGroupProgress(user.email);
+    const local = readLocalGroupProgress(user.email, user.id);
     if (!local) return;
     await c.from(GROUP_PROGRESS_TABLE).upsert(
       {

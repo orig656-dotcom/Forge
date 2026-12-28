@@ -74,6 +74,7 @@ export default function ChallengeBoard() {
   const [endsAt, setEndsAt] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [createdCode, setCreatedCode] = useState('');
+  const [createdChallengeName, setCreatedChallengeName] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
@@ -87,6 +88,10 @@ export default function ChallengeBoard() {
     const result = await listMyChallenges();
     if (result.ok) {
       setChallenges(result.value);
+      // A previous load failure must not linger once a load succeeds.
+      // Safe: handleCreate/handleJoin/handleLeave set their success
+      // notice only after this load returns.
+      setNotice('');
       return result.value;
     }
     setNotice(result.error);
@@ -126,8 +131,10 @@ export default function ChallengeBoard() {
 
   useEffect(() => {
     if (!user) return;
-    const name = getGroupDisplayName() ?? defaultDisplayName(user.email);
-    setDisplayName((prev) => prev || name);
+    // Load THIS user's stored name — replace whatever the field showed
+    // for a previous account on this device, never keep it.
+    const name = getGroupDisplayName(user.id) ?? defaultDisplayName(user.email);
+    setDisplayName(name);
     void loadChallenges();
     listLegacy()
       .then((entries) => setLegacyItems(legacyPhotoItems(entries)))
@@ -179,7 +186,7 @@ export default function ChallengeBoard() {
       setNotice('בחרו שם תצוגה של 1–30 תווים — זה השם שחברים יראו בלוח.');
       return false;
     }
-    setGroupDisplayName(displayName.trim());
+    setGroupDisplayName(displayName.trim(), user?.id ?? undefined);
     return true;
   };
 
@@ -192,6 +199,7 @@ export default function ChallengeBoard() {
     const result = await createChallenge(challengeName, endsAt || null, displayName);
     if (result.ok) {
       setCreatedCode(result.value.inviteCode);
+      setCreatedChallengeName(challengeName);
       setChallengeName('');
       setEndsAt('');
       await loadChallenges();
@@ -445,9 +453,22 @@ export default function ChallengeBoard() {
               />
             </div>
             {createdCode && (
-              <p className="mt-3 break-all rounded-xl bg-stone-900 p-3 text-center font-mono text-sm font-bold tracking-wider text-emerald-300" dir="ltr">
-                {createdCode}
-              </p>
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-stone-900 p-2">
+                <p
+                  className="min-w-0 flex-1 break-all text-center font-mono text-sm font-bold tracking-wider text-emerald-300"
+                  dir="ltr"
+                >
+                  {createdCode}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleShareCode(createdCode, createdChallengeName)}
+                  aria-label={`שיתוף קוד ההזמנה של ${createdChallengeName}`}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-stone-700 text-stone-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+              </div>
             )}
           </div>
 

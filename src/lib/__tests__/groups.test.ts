@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildGroupProgress,
   defaultDisplayName,
   generateInviteCode,
+  getGroupDisplayName,
+  groupDisplayNameKey,
   INVITE_CODE_ALPHABET,
   INVITE_CODE_PREFIX,
   isSharedField,
@@ -11,11 +13,15 @@ import {
   isValidInviteCode,
   NEVER_SHARED_FIELDS,
   normalizeInviteCode,
+  readLocalGroupProgress,
+  setGroupDisplayName,
   SHARED_PROGRESS_FIELDS,
   sortGroupBoard,
   type GroupBoardMember,
   type GroupProgress,
 } from '@/lib/groups';
+import { toHebrewError } from '@/lib/groupApi';
+import { ERR_NOT_SIGNED_IN } from '@/lib/authSync';
 import type { RetentionState } from '@/lib/retention';
 
 const emptyRetention = (): RetentionState => ({ questDays: {}, freezesUsed: {} });
@@ -173,5 +179,93 @@ describe('display and group names', () => {
     expect(isValidGroupName('החבר׳ה מהחדר כושר')).toBe(true);
     expect(isValidGroupName('')).toBe(false);
     expect(isValidGroupName('x'.repeat(41))).toBe(false);
+  });
+});
+
+describe('per-user display name storage', () => {
+  // Node has no localStorage — stub an in-memory one per test.
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => {
+        store.clear();
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('scopes the key per user id', () => {
+    expect(groupDisplayNameKey('user-1')).toBe('forge.groupDisplayName:user-1');
+    expect(groupDisplayNameKey()).toBe('forge.groupDisplayName');
+    expect(groupDisplayNameKey(null)).toBe('forge.groupDisplayName');
+  });
+
+  it('stores and reads different names for different user ids', () => {
+    setGroupDisplayName('דני', 'user-dani');
+    setGroupDisplayName('נועה', 'user-noa');
+    expect(getGroupDisplayName('user-dani')).toBe('דני');
+    expect(getGroupDisplayName('user-noa')).toBe('נועה');
+  });
+
+  it('never shows one account’s name to another account on the same device', () => {
+    setGroupDisplayName('דני', 'user-dani');
+    expect(getGroupDisplayName('user-noa')).toBeNull();
+  });
+
+  it('reads the legacy device-wide key when no user id is given', () => {
+    setGroupDisplayName('דני');
+    expect(getGroupDisplayName()).toBe('דני');
+    // …but a user id never falls back to the legacy key.
+    expect(getGroupDisplayName('user-noa')).toBeNull();
+  });
+
+  it('readLocalGroupProgress uses the per-user name when a user id is given', () => {
+    setGroupDisplayName('דני', 'user-dani');
+    setGroupDisplayName('נועה', 'user-noa');
+    expect(readLocalGroupProgress('dani@example.com', 'user-dani')?.displayName).toBe('דני');
+    expect(readLocalGroupProgress('noa@example.com', 'user-noa')?.displayName).toBe('נועה');
+    expect(readLocalGroupProgress('noa@example.com', 'user-other')?.displayName).toBe('noa');
+  });
+});
+
+describe('toHebrewError (groupApi)', () => {
+  // Node's navigator has no onLine — stub it online so the mapping is tested.
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('maps known codes on plain { message } objects to Hebrew', () => {
+    expect(toHebrewError({ message: 'GROUP_NOT_FOUND' })).toBe('הקוד לא נמצא — בדקו שהועתק במלואו, כולל FORGE-.');
+    expect(toHebrewError({ message: 'ALREADY_MEMBER' })).toBe('אתם כבר חברים בקבוצה הזו.');
+    expect(toHebrewError({ message: 'NOT_SIGNED_IN' })).toBe(ERR_NOT_SIGNED_IN);
+  });
+
+  it('surfaces an unknown plain-object message instead of the generic error', () => {
+    expect(toHebrewError({ message: 'row-level security policy violation' })).toBe(
+      'row-level security policy violation',
+    );
+  });
+
+  it('still handles Error instances and plain strings', () => {
+    expect(toHebrewError(new Error('GROUP_NOT_FOUND'))).toBe('הקוד לא נמצא — בדקו שהועתק במלואו, כולל FORGE-.');
+    expect(toHebrewError('ALREADY_MEMBER')).toBe('אתם כבר חברים בקבוצה הזו.');
+  });
+
+  it('falls back to the generic error when there is no string message', () => {
+    expect(toHebrewError({})).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
+    expect(toHebrewError(null)).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
+    expect(toHebrewError({ message: 42 })).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildChallengePhotoPath,
   isSharedChallengeField,
@@ -9,6 +9,7 @@ import {
   pairPhotos,
   rankChallengeBoard,
   SHARED_CHALLENGE_FIELDS,
+  toHebrewError,
   validateImageFile,
   type ChallengeBoardMember,
   type ChallengePhoto,
@@ -145,5 +146,38 @@ describe('privacy rules — what is shared vs never shared', () => {
     expect(NEVER_SHARED_FIELDS).toContain('weight');
     expect(NEVER_SHARED_FIELDS).toContain('scan');
     expect(NEVER_SHARED_FIELDS).toContain('bodyPhotos');
+  });
+});
+
+describe('toHebrewError', () => {
+  // Node's navigator has no onLine — stub it online so the mapping is tested.
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { onLine: true });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('maps known codes on plain { message } objects to Hebrew', () => {
+    expect(toHebrewError({ message: 'CHALLENGE_NOT_FOUND' })).toBe('הקוד לא נמצא — בדקו שהועתק במלואו, כולל FORGE-.');
+    expect(toHebrewError({ message: 'ALREADY_MEMBER' })).toBe('אתם כבר חברים באתגר הזה.');
+  });
+
+  it('surfaces an unknown plain-object message instead of the generic error', () => {
+    expect(toHebrewError({ message: 'Bucket not found' })).toBe('האתגרים עדיין לא הוגדרו בשרת. יש להחיל את קובץ ההגירה ב-Supabase.');
+    expect(toHebrewError({ message: 'row-level security policy violation' })).toBe(
+      'row-level security policy violation',
+    );
+  });
+
+  it('still handles Error instances and plain strings', () => {
+    expect(toHebrewError(new Error('CHALLENGE_NOT_FOUND'))).toBe('הקוד לא נמצא — בדקו שהועתק במלואו, כולל FORGE-.');
+    expect(toHebrewError('ALREADY_MEMBER')).toBe('אתם כבר חברים באתגר הזה.');
+  });
+
+  it('falls back to the generic error when there is no string message', () => {
+    expect(toHebrewError({})).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
+    expect(toHebrewError(null)).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
+    expect(toHebrewError({ message: 42 })).toBe('משהו השתבש. נסו שוב מאוחר יותר.');
   });
 });

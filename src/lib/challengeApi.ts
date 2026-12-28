@@ -70,9 +70,20 @@ export type ChallengeResult<T> = { ok: true; value: T } | { ok: false; error: st
 
 const ERR_NOT_CONFIGURED_CHALLENGES = 'האתגרים עדיין לא הוגדרו בשרת. יש להחיל את קובץ ההגירה ב-Supabase.';
 
-function toHebrewError(err: unknown): string {
+/** Map a server/client error to a Hebrew message. Exported for tests. */
+export function toHebrewError(err: unknown): string {
   if (!navigator.onLine) return ERR_OFFLINE;
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  // A PostgrestError is a plain object, not an Error instance — read a
+  // string .message off the object too, or every server error falls
+  // through to the generic message below.
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+        ? err
+        : typeof (err as { message?: unknown } | null | undefined)?.message === 'string'
+          ? (err as { message: string }).message
+          : '';
   if (/CHALLENGE_NOT_FOUND/i.test(message)) return 'הקוד לא נמצא — בדקו שהועתק במלואו, כולל FORGE-.';
   if (/ALREADY_MEMBER/i.test(message)) return 'אתם כבר חברים באתגר הזה.';
   if (/NOT_SIGNED_IN/i.test(message)) return ERR_NOT_SIGNED_IN;
