@@ -10,7 +10,6 @@ type Props = {
   exerciseLogs: ExerciseLog[];
   activities: ActivityLog[];
   previousDate?: string;
-  compact?: boolean;
 };
 
 function useCheckInStats({ profile, weights, workoutLog, exerciseLogs, activities, previousDate }: Props) {
@@ -27,26 +26,9 @@ function useCheckInStats({ profile, weights, workoutLog, exerciseLogs, activitie
 }
 
 export default function CheckInHeader(props: Props) {
-  const { profile, previousDate, compact } = props;
+  const { profile, previousDate } = props;
   const { change, current, streak, deltaText, deltaTone, onTrack, delta, units } = useCheckInStats(props);
   const goal = GOAL_LABELS[profile.goal] ?? GOAL_LABELS.muscle_gain;
-
-  if (compact) {
-    return (
-      <div className="animate-fade-in flex flex-wrap items-center gap-2 text-xs">
-        <Chip icon={<Target className="h-3.5 w-3.5 text-emerald-400" />}>{goal}</Chip>
-        <Chip icon={<Scale className="h-3.5 w-3.5 text-sky-300" />}>
-          <span className="num">{formatWeight(current, units)}</span>
-          {deltaText && <span className={`num rounded-md px-1.5 py-0.5 ${deltaTone}`}>{deltaText}</span>}
-        </Chip>
-        <Chip icon={<Flame className="h-3.5 w-3.5 text-amber-300" />}>
-          <span className="whitespace-nowrap">
-            <span className="num">{streak.weeks}</span> שב׳ · <span className="num">{streak.days}</span> ימים (<span className="num">{streak.activeInRun}</span> פעילים)
-          </span>
-        </Chip>
-      </div>
-    );
-  }
 
   const comparedTo = change
     ? previousDate
@@ -95,14 +77,5 @@ export default function CheckInHeader(props: Props) {
         </div>
       </div>
     </section>
-  );
-}
-
-function Chip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-800 bg-stone-900 px-3 py-1.5 font-semibold text-stone-200">
-      {icon}
-      {children}
-    </span>
   );
 }

@@ -345,7 +345,7 @@ function App() {
             visible only on the Scan tab, which is the home screen. It stays
             mounted (hidden, not unmounted) on the other tabs so
             RetentionHome's XP-banking and widget-sync effects keep running. */}
-        <div hidden={tab !== 'scan'} className="mb-5 space-y-4">
+        <div hidden={tab !== 'scan'} className="mb-4 space-y-3">
           <InstallCard />
           <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} onRestAction={() => go('legacy')} />
           <ProgressStrip
@@ -354,8 +354,6 @@ function App() {
             levelName={level.name}
             xp={xp}
             xpProgress={level.progress}
-            xpIntoLevel={level.xpIntoLevel}
-            xpForNextLevel={level.xpForNextLevel}
             questsDone={completedToday.length}
             questsTotal={QUESTS.length}
           />

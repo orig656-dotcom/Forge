@@ -72,10 +72,10 @@ export default function PhotoStep({
   };
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="animate-fade-up space-y-4">
       <div>
-        <h1 className="text-3xl font-extrabold text-white">{title}</h1>
-        <p className="mt-2 text-stone-400">התמקמו בתוך קו המתאר. בגדים צמודים ותאורה אחידה יעבדו הכי טוב.</p>
+        <h1 className="text-xl font-extrabold text-white">{title}</h1>
+        <p className="mt-1 text-sm text-stone-400">התמקמו בתוך קו המתאר. בגדים צמודים ותאורה אחידה יעבדו הכי טוב.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -131,7 +131,7 @@ export default function PhotoStep({
           )}
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-3 p-4">
           <ul className="space-y-2">
             {current.tips.map((tip) => (
               <li key={tip} className="flex items-start gap-2.5 text-sm text-stone-300">

@@ -264,8 +264,7 @@ export default function ScanTab({
   }
 
   return (
-    <div className="space-y-4">
-      <CheckInHeader {...headerProps} previousDate={previousCheckIn?.date} compact />
+    <div className="space-y-3">
       {!online && (
         <p className="flex items-center gap-2 rounded-2xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-semibold text-stone-300">
           <WifiOff className="h-4 w-4 shrink-0" />
