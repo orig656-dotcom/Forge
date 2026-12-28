@@ -154,6 +154,7 @@ export async function joinChallengeByCode(
 type ChallengeMemberRow = {
   challenge_id: string;
   user_id: string;
+  display_name: string;
   is_creator: boolean;
   physique_challenges: {
     id: string;
@@ -173,7 +174,7 @@ export async function listMyChallenges(): Promise<ChallengeResult<ChallengeInfo[
     const c = getSupabaseClient() as SupabaseClient;
     const { data, error } = await c
       .from('challenge_members')
-      .select('challenge_id, user_id, is_creator, physique_challenges (id, name, invite_code, created_by, ends_at, created_at)')
+      .select('challenge_id, user_id, display_name, is_creator, physique_challenges (id, name, invite_code, created_by, ends_at, created_at)')
       .eq('user_id', userOrError.id);
     if (error) return { ok: false, error: toHebrewError(error) };
     const rows = (data ?? []) as unknown as ChallengeMemberRow[];
@@ -199,6 +200,7 @@ export async function listMyChallenges(): Promise<ChallengeResult<ChallengeInfo[
         createdAt: r.physique_challenges!.created_at,
         isCreator: r.is_creator,
         memberCount: counts.get(r.challenge_id) ?? 1,
+        myDisplayName: r.display_name?.trim() || '',
       }));
     return { ok: true, value: challenges };
   } catch (err) {

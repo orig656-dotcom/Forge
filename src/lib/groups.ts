@@ -230,6 +230,8 @@ export type GroupInfo = {
   /** True when the current user created this group. */
   isCreator: boolean;
   memberCount: number;
+  /** The display name the current user chose when joining this group. */
+  myDisplayName: string;
 };
 
 export type GroupBoardMember = {

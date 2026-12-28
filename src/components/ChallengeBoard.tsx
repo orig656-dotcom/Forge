@@ -131,14 +131,24 @@ export default function ChallengeBoard() {
 
   useEffect(() => {
     if (!user) return;
+    let alive = true;
     // Load THIS user's stored name — replace whatever the field showed
-    // for a previous account on this device, never keep it.
-    const name = getGroupDisplayName(user.id) ?? defaultDisplayName(user.email);
-    setDisplayName(name);
-    void loadChallenges();
+    // for a previous account on this device, never keep it. Prefer the
+    // name the user chose when joining (from their membership row), so a
+    // name picked on another device shows up here too.
+    void (async () => {
+      const loaded = await loadChallenges();
+      if (!alive) return;
+      const mine = loaded.find((c) => c.myDisplayName)?.myDisplayName;
+      const name = getGroupDisplayName(user.id) ?? mine ?? defaultDisplayName(user.email);
+      setDisplayName(name);
+    })();
     listLegacy()
       .then((entries) => setLegacyItems(legacyPhotoItems(entries)))
       .catch(() => setLegacyItems([]));
+    return () => {
+      alive = false;
+    };
   }, [user, loadChallenges]);
 
   useEffect(() => {

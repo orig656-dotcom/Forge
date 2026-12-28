@@ -90,6 +90,7 @@ export async function joinGroupByCode(code: string, displayName: string): Promis
 type MemberRow = {
   group_id: string;
   user_id: string;
+  display_name: string;
   is_creator: boolean;
   groups: { id: string; name: string; invite_code: string; created_by: string; created_at: string } | null;
 };
@@ -102,7 +103,7 @@ export async function listMyGroups(): Promise<GroupResult<GroupInfo[]>> {
     const c = getSupabaseClient() as SupabaseClient;
     const { data, error } = await c
       .from('group_members')
-      .select('group_id, user_id, is_creator, groups (id, name, invite_code, created_by, created_at)')
+      .select('group_id, user_id, display_name, is_creator, groups (id, name, invite_code, created_by, created_at)')
       .eq('user_id', userOrError.id);
     if (error) return { ok: false, error: toHebrewError(error) };
     const rows = (data ?? []) as unknown as MemberRow[];
@@ -123,6 +124,7 @@ export async function listMyGroups(): Promise<GroupResult<GroupInfo[]>> {
         createdAt: r.groups!.created_at,
         isCreator: r.is_creator,
         memberCount: counts.get(r.group_id) ?? 1,
+        myDisplayName: r.display_name?.trim() || '',
       }));
     return { ok: true, value: groups };
   } catch (err) {
@@ -142,6 +144,51 @@ type ProgressRow = {
   updated_at: string;
 };
 
+export type GroupBoardMemberInput = {
+  user_id: string;
+  display_name: string;
+  is_creator: boolean;
+};
+
+/**
+ * Build board rows from membership rows + progress rows (pure, tested).
+ *
+ * The display name a member chose when joining (stored in group_members)
+ * is the source of truth — NOT the name on the progress row, which the
+ * device sync overwrites from local storage and can carry a previous
+ * account's name on a shared device. The progress name is only a fallback
+ * for rows created before membership names existed.
+ */
+export function buildGroupBoardRows(
+  memberRows: GroupBoardMemberInput[],
+  progressRows: ProgressRow[],
+  selfId: string,
+): GroupBoardMember[] {
+  const byId = new Map<string, ProgressRow>();
+  for (const row of progressRows) byId.set(row.user_id, row);
+  const creatorIds = new Set(memberRows.filter((m) => m.is_creator).map((m) => m.user_id));
+  return memberRows.map((m) => {
+    const row = byId.get(m.user_id);
+    return {
+      userId: m.user_id,
+      displayName: m.display_name?.trim() || row?.display_name?.trim() || 'חבר/ה',
+      progress: row
+        ? {
+            xp: row.xp,
+            level: row.level,
+            levelName: row.level_name,
+            streakDays: row.streak_days,
+            activeDaysWeek: row.active_days_week,
+            lastWorkoutDate: row.last_workout_date,
+          }
+        : { xp: 0, level: 1, levelName: 'מתחיל', streakDays: 0, activeDaysWeek: 0, lastWorkoutDate: null },
+      updatedAt: row?.updated_at ?? '',
+      isMe: m.user_id === selfId,
+      isCreator: creatorIds.has(m.user_id),
+    };
+  });
+}
+
 /**
  * The board of one group: every member's shared progress. The member ids
  * come from the membership list (which we can read as a member); the
@@ -155,38 +202,15 @@ export async function listGroupBoard(groupId: string): Promise<GroupResult<Group
     const c = getSupabaseClient() as SupabaseClient;
     const { data: members, error: membersError } = await c
       .from('group_members')
-      .select('user_id, is_creator')
+      .select('user_id, display_name, is_creator')
       .eq('group_id', groupId);
     if (membersError) return { ok: false, error: toHebrewError(membersError) };
-    const memberRows = (members ?? []) as { user_id: string; is_creator: boolean }[];
+    const memberRows = (members ?? []) as GroupBoardMemberInput[];
     if (memberRows.length === 0) return { ok: true, value: [] };
     const ids = memberRows.map((m) => m.user_id);
     const { data: progress, error: progressError } = await c.from('group_progress').select('*').in('user_id', ids);
     if (progressError) return { ok: false, error: toHebrewError(progressError) };
-    const byId = new Map<string, ProgressRow>();
-    for (const row of (progress ?? []) as ProgressRow[]) byId.set(row.user_id, row);
-    const creatorIds = new Set(memberRows.filter((m) => m.is_creator).map((m) => m.user_id));
-    const board: GroupBoardMember[] = memberRows.map((m) => {
-      const row = byId.get(m.user_id);
-      return {
-        userId: m.user_id,
-        displayName: row?.display_name ?? 'חבר/ה',
-        progress: row
-          ? {
-              xp: row.xp,
-              level: row.level,
-              levelName: row.level_name,
-              streakDays: row.streak_days,
-              activeDaysWeek: row.active_days_week,
-              lastWorkoutDate: row.last_workout_date,
-            }
-          : { xp: 0, level: 1, levelName: 'מתחיל', streakDays: 0, activeDaysWeek: 0, lastWorkoutDate: null },
-        updatedAt: row?.updated_at ?? '',
-        isMe: m.user_id === userOrError.id,
-        isCreator: creatorIds.has(m.user_id),
-      };
-    });
-    return { ok: true, value: board };
+    return { ok: true, value: buildGroupBoardRows(memberRows, (progress ?? []) as ProgressRow[], userOrError.id) };
   } catch (err) {
     return { ok: false, error: toHebrewError(err) };
   }

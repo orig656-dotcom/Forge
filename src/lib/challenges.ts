@@ -102,6 +102,8 @@ export type ChallengeInfo = {
   /** True when the current user created this challenge. */
   isCreator: boolean;
   memberCount: number;
+  /** The display name the current user chose when joining this challenge. */
+  myDisplayName: string;
 };
 
 export type ChallengePhoto = {

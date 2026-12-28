@@ -115,12 +115,23 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
 
   useEffect(() => {
     if (!user) return;
+    let alive = true;
     // Load THIS user's stored name — replace whatever the field showed
-    // for a previous account on this device, never keep it.
-    const name = getGroupDisplayName(user.id) ?? defaultDisplayName(user.email);
-    setDisplayName(name);
-    // Push my current progress so the board is live, then load my groups.
-    void syncMyGroupProgress(name, myProgress).then(() => void loadGroups());
+    // for a previous account on this device, never keep it. Prefer the
+    // name the user chose when joining (from their membership row), so a
+    // name picked on another device shows up here too.
+    void (async () => {
+      const loaded = await loadGroups();
+      if (!alive) return;
+      const mine = loaded.find((g) => g.myDisplayName)?.myDisplayName;
+      const name = getGroupDisplayName(user.id) ?? mine ?? defaultDisplayName(user.email);
+      setDisplayName(name);
+      // Push my current progress so the board is live.
+      await syncMyGroupProgress(name, myProgress);
+    })();
+    return () => {
+      alive = false;
+    };
   }, [user, loadGroups, myProgress]);
 
   useEffect(() => {
