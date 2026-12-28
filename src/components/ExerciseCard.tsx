@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { AlertTriangle, ChevronDown, Dumbbell, ExternalLink, ListOrdered, Lock, Play, Settings2, Target, Wind } from 'lucide-react';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS, type LibraryExercise } from '@/data/exercises';
 import { parseYouTubeUrl, youtubeEmbedUrl, youtubeThumbnailUrl, type YouTubeLink } from '@/lib/youtube';
+import { announceVideoPlay, useStopVideoOnOtherPlay } from '@/lib/videoPlayback';
 import type { Experience } from '@/types';
 
 type Section = 'setup' | 'execution' | 'breathing' | 'mistakes';
@@ -207,6 +208,20 @@ function MediaSlot({
   const [playing, setPlaying] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
   const media = exercise.media;
+  // Unique per mounted card: two cards for the same exercise (library list +
+  // detail sheet) must not silence each other by sharing an id.
+  const instanceId = useId();
+  // A video started anywhere else in the app stops this one, so only one
+  // demo plays at a time — an iframe keeps its audio running while mounted.
+  useStopVideoOnOtherPlay(instanceId, () => setPlaying(false));
+  // A card instance reused for a different exercise must not keep playing.
+  useEffect(() => {
+    setPlaying(false);
+  }, [exercise.id]);
+  const startPlaying = () => {
+    announceVideoPlay(instanceId);
+    setPlaying(true);
+  };
 
   if (!locked && media && playing) {
     return media.type === 'video' ? (
@@ -254,7 +269,7 @@ function MediaSlot({
           </span>
           {media ? (
             <button
-              onClick={() => setPlaying(true)}
+              onClick={startPlaying}
               aria-label={`ניגון הדגמה: ${exercise.he}`}
               className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
             >
@@ -265,7 +280,7 @@ function MediaSlot({
             </button>
           ) : ytLink?.kind === 'video' && !thumbFailed ? (
             <button
-              onClick={() => setPlaying(true)}
+              onClick={startPlaying}
               aria-label={`ניגון הדגמת וידאו: ${exercise.he}`}
               className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
             >
@@ -286,7 +301,7 @@ function MediaSlot({
             // Thumbnail failed to load: fall back to the plain play button
             // instead of a broken-image icon.
             <button
-              onClick={() => setPlaying(true)}
+              onClick={startPlaying}
               aria-label={`ניגון הדגמת וידאו: ${exercise.he}`}
               className="group absolute inset-0 flex flex-col items-center justify-center gap-3"
             >

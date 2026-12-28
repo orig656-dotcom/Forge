@@ -16,7 +16,7 @@ export default function FocusPointCard({ focus }: { focus: NonNullable<Analysis[
             <Zap className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[11px] font-bold text-stone-500">הצעד הבא</p>
+            <p className="text-[11px] font-bold text-stone-400">הצעד הבא</p>
             <p className="text-sm font-semibold text-white">{focus.action}</p>
           </div>
         </div>

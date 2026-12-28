@@ -179,7 +179,7 @@ function SlotCard({
               תעדו משקל וחזרות של {lift.he} ביומן האימון בלשונית אימונים, והדרגה תחושב כאן אוטומטית.
             </p>
             <p className="mt-3 text-xs font-semibold text-orange-300">
-              ל-<span className="num">Bronze</span> צריך:{' '}
+              לברונזה צריך:{' '}
               {bw ? (
                 <>
                   <span className="num">{reps}</span> חזרות נקיות במשקל גוף

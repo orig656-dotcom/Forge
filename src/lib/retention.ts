@@ -452,11 +452,11 @@ export function getNudges(input: NudgeInput): Nudge[] {
   if (lastLegacy === null || (now.getTime() - lastLegacy) / DAY >= 28) {
     nudges.push({
       id: 'legacy',
-      title: 'זמן לבדיקת Legacy חודשית',
+      title: 'זמן לבדיקת צ׳ק-אין חודשית',
       body:
         lastLegacy === null
-          ? 'עוד לא תועדה בדיקת Legacy. צלמו תמונות חדשות כדי שיהיה למה להשוות.'
-          : 'עברו יותר מ-28 ימים מאז בדיקת ה-Legacy האחרונה. צלמו תמונות חדשות והשוו להתקדמות.',
+          ? 'עוד לא תועד צ׳ק-אין. צלמו תמונות חדשות כדי שיהיה למה להשוות.'
+          : 'עברו יותר מ-28 ימים מאז בדיקת הצ׳ק-אין האחרונה. צלמו תמונות חדשות והשוו להתקדמות.',
       actionLabel: 'סריקה חדשה',
       actionTab: 'scan',
     });
@@ -490,7 +490,7 @@ export function getReminders(input: ReminderInput): string[] {
   }
   const lastLegacy = input.lastLegacyDate ? new Date(input.lastLegacyDate).getTime() : null;
   if (lastLegacy === null || (now.getTime() - lastLegacy) / DAY >= 28) {
-    reminders.push('בדיקת Legacy חודשית ממתינה — צלמו תמונות חדשות');
+    reminders.push('בדיקת צ׳ק-אין חודשית ממתינה — צלמו תמונות חדשות');
   }
   return reminders;
 }

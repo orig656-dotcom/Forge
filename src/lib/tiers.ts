@@ -6,11 +6,11 @@ export type TierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'apex';
 export type TierStyle = { id: TierId; name: string; he: string; text: string; bg: string; ring: string; bar: string; glow?: string };
 
 export const TIERS: TierStyle[] = [
-  { id: 'bronze', name: 'Bronze', he: 'בסיס יציב', text: 'text-orange-300', bg: 'bg-gradient-to-br from-amber-700/40 to-orange-900/30', ring: 'ring-amber-700/60', bar: 'bg-gradient-to-l from-orange-400 to-amber-700' },
-  { id: 'silver', name: 'Silver', he: 'כוח מבוסס', text: 'text-stone-200', bg: 'bg-gradient-to-br from-stone-300/25 to-stone-500/10', ring: 'ring-stone-300/50', bar: 'bg-gradient-to-l from-stone-200 to-stone-400' },
-  { id: 'gold', name: 'Gold', he: 'מתקדמים', text: 'text-amber-200', bg: 'bg-gradient-to-br from-amber-300/30 to-yellow-600/15', ring: 'ring-amber-300/60', bar: 'bg-gradient-to-l from-yellow-200 to-amber-400' },
-  { id: 'platinum', name: 'Platinum', he: 'רמה גבוהה במיוחד', text: 'text-sky-100', bg: 'bg-gradient-to-br from-sky-200/25 to-cyan-500/15', ring: 'ring-sky-200/60', bar: 'bg-gradient-to-l from-cyan-200 to-sky-400' },
-  { id: 'apex', name: 'Apex', he: 'עלית', text: 'text-emerald-200', bg: 'bg-gradient-to-br from-emerald-300/30 to-emerald-600/15', ring: 'ring-emerald-300/70', bar: 'bg-gradient-to-l from-emerald-200 to-emerald-400', glow: 'shadow-[0_0_24px_rgba(110,231,183,0.45)]' },
+  { id: 'bronze', name: 'ברונזה', he: 'בסיס יציב', text: 'text-orange-300', bg: 'bg-gradient-to-br from-amber-700/40 to-orange-900/30', ring: 'ring-amber-700/60', bar: 'bg-gradient-to-l from-orange-400 to-amber-700' },
+  { id: 'silver', name: 'כסף', he: 'כוח מבוסס', text: 'text-stone-200', bg: 'bg-gradient-to-br from-stone-300/25 to-stone-500/10', ring: 'ring-stone-300/50', bar: 'bg-gradient-to-l from-stone-200 to-stone-400' },
+  { id: 'gold', name: 'זהב', he: 'מתקדמים', text: 'text-amber-200', bg: 'bg-gradient-to-br from-amber-300/30 to-yellow-600/15', ring: 'ring-amber-300/60', bar: 'bg-gradient-to-l from-yellow-200 to-amber-400' },
+  { id: 'platinum', name: 'פלטינה', he: 'רמה גבוהה במיוחד', text: 'text-sky-100', bg: 'bg-gradient-to-br from-sky-200/25 to-cyan-500/15', ring: 'ring-sky-200/60', bar: 'bg-gradient-to-l from-cyan-200 to-sky-400' },
+  { id: 'apex', name: 'אייפקס', he: 'עלית', text: 'text-emerald-200', bg: 'bg-gradient-to-br from-emerald-300/30 to-emerald-600/15', ring: 'ring-emerald-300/70', bar: 'bg-gradient-to-l from-emerald-200 to-emerald-400', glow: 'shadow-[0_0_24px_rgba(110,231,183,0.45)]' },
 ];
 
 export const WORKING_RULE =

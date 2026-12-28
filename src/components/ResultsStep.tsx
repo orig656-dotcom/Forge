@@ -82,7 +82,7 @@ export default function ResultsStep({ analysis, header, photos, previous, canSav
             <Images className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-white">{saveState === 'saved' ? 'נשמר ב-Legacy שלכם' : 'שמירה ל-Legacy?'}</p>
+            <p className="font-semibold text-white">{saveState === 'saved' ? 'נשמר בצ׳ק-אינים שלכם' : 'שמירה לצ׳ק-אינים?'}</p>
             <p className="text-xs text-stone-400">
               {saveState === 'error' ? 'השמירה נכשלה. ייתכן שאין מספיק מקום במכשיר.' : 'התמונות נשארות פרטיות, רק במכשיר הזה.'}
             </p>

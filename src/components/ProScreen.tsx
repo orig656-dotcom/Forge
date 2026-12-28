@@ -24,7 +24,7 @@ export const PRO_FEATURES: ProFeature[] = [
   {
     icon: InfinityIcon,
     title: 'צ׳ק-אינים ללא הגבלה',
-    description: 'סריקות Legacy וניתוחי גוף ללא מגבלת כמות — מתי שרוצים.',
+    description: 'סריקות צ׳ק-אין וניתוחי גוף ללא מגבלת כמות — מתי שרוצים.',
   },
   {
     icon: History,

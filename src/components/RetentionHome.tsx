@@ -128,7 +128,7 @@ export default function RetentionHome({
   //   'train' quest covers the action.
   // - Weigh-in reminder: the hero's tiny "עוד לא נשקלת היום" line and the
   //   'weigh' quest cover it.
-  // - Inactivity / Legacy reminders: dropped only when the same message is
+  // - Inactivity / check-in reminders: dropped only when the same message is
   //   already shown as a nudge (nudges are capped at 2, so a cut-off nudge
   //   still leaves its reminder visible).
   const visibleReminders = useMemo(() => {
@@ -137,7 +137,7 @@ export default function RetentionHome({
       if (reminder.startsWith('היום יום אימון')) return false;
       if (reminder === 'עוד לא נשקלתם היום') return false;
       if (nudgeIds.has('inactive') && (reminder.startsWith('עברו ') || reminder.startsWith('עוד לא תועד אימון'))) return false;
-      if (nudgeIds.has('legacy') && reminder.startsWith('בדיקת Legacy חודשית ממתינה')) return false;
+      if (nudgeIds.has('legacy') && reminder.startsWith('בדיקת צ׳ק-אין חודשית ממתינה')) return false;
       return true;
     });
   }, [reminders, nudges]);

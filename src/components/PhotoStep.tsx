@@ -176,7 +176,7 @@ export default function PhotoStep({
 
       <div className="flex items-start gap-3 rounded-2xl bg-emerald-400/5 p-4 text-sm text-stone-300">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-        <p>התמונות אף פעם לא נשמרות בשרתים שלנו. אפשר לבחור לשמור אותן באופן פרטי במכשיר הזה, ב-Legacy שלכם.</p>
+        <p>התמונות אף פעם לא נשמרות בשרתים שלנו. אפשר לבחור לשמור אותן באופן פרטי במכשיר הזה, בצ׳ק-אינים שלכם.</p>
       </div>
 
       <button onClick={onSubmit} disabled={doneCount < 3 || processing || disabled} className="btn-primary">

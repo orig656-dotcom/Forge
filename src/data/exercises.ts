@@ -967,6 +967,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['כתף קדמית'],
     equipment: 'משקולות יד + ספסל',
     prescription: '3 × 10-15',
+    videoUrl: 'https://www.youtube.com/watch?v=eozdVDA78K0',
     setup: [
       'שכבו על ספסל שטוח עם משקולת בכל יד מעל החזה, כפות ידיים פונות זו לזו.',
       'מרפקים כפופים קלות, שכמות צמודות זו לזו ומטה.',
@@ -997,6 +998,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['כתף קדמית'],
     equipment: 'מכונת כבלים',
     prescription: '3 × 12-15',
+    videoUrl: 'https://www.youtube.com/watch?v=QcTcWpkn_bw',
     setup: [
       'כוונו את הגלגלות לגובה הכתפיים ואחזו ידית בכל יד.',
       'עמדו במרכז בין הגלגלות, צעד אחד קדימה, ברכיים רכות.',
@@ -1027,6 +1029,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['יד קדמית', 'כתף אחורית'],
     equipment: 'מוט נמוך או טבעות',
     prescription: '3 × 8-15',
+    videoUrl: 'https://www.youtube.com/watch?v=hXTc1mDnZCw',
     setup: [
       'כוונו מוט בגובה המותניים (נמוך יותר = קשה יותר) ושכבו מתחתיו.',
       'אחזו את המוט באחיזה עליונה ברוחב הכתפיים, גוף ישר מהראש ועד העקבים.',
@@ -1057,6 +1060,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['אמה'],
     equipment: 'כבל',
     prescription: '3 × 12-15',
+    videoUrl: 'https://www.youtube.com/watch?v=NFzTWp2qpiE',
     setup: [
       'עמדו מול הגלגלת התחתונה, אחזו במוט קצר או בידית באחיזה תחתונה.',
       'מרפקים צמודים לגוף, כתפיים למטה, ליבה מתוחה.',
@@ -1087,6 +1091,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['אמה'],
     equipment: 'כבל עם ידית חבל או מוט קצר',
     prescription: '3 × 10-15',
+    videoUrl: 'https://www.youtube.com/watch?v=7R88yqmcGrw',
     setup: [
       'עמדו מול הגלגלת העליונה, אחזו בידית החבל או במוט הקצר.',
       'מרפקים צמודים לצדי הגוף, כתפיים למטה, ליבה מתוחה.',
@@ -1117,6 +1122,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['חזה תחתון', 'כתף קדמית'],
     equipment: 'ספסל',
     prescription: '3 × 10-15',
+    videoUrl: 'https://www.youtube.com/watch?v=c3ZGl4pAwZ4',
     setup: [
       'שבו על קצה הספסל, ידיים לצדי הירכיים, אצבעות פונות קדימה.',
       'הניחו את כפות הרגליים על הרצפה מולכם, ברכיים כפופות (קשה יותר: רגליים ישרות).',
@@ -1147,6 +1153,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['טרפז אמצעי', 'מעוינים'],
     equipment: 'משקולות יד או מכונה',
     prescription: '3 × 12-20',
+    videoUrl: 'https://www.youtube.com/watch?v=nlkF7_2O_Lw',
     setup: [
       'הטו את הגו קדימה כמעט עד מקביל לרצפה, או שכבו על ספסל בשיפוע על הבטן.',
       'משקולת בכל יד תלויה כלפי מטה, מרפקים כפופים קלות.',
@@ -1177,6 +1184,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['יד אחורית', 'חזה עליון'],
     equipment: 'משקל גוף',
     prescription: '3 × 8-12',
+    videoUrl: 'https://www.youtube.com/watch?v=XckEEwa1BPI',
     setup: [
       'התחילו בעמדת שכיבת סמיכה והרימו את הישבן גבוה, כך שהגוף יוצר צורת V הפוכה.',
       'ידיים ברוחב הכתפיים, רגליים ישרות, עקבים דוחפים את הרצפה.',
@@ -1207,6 +1215,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['כתף קדמית', 'יד אחורית'],
     equipment: 'מכונת כבלים',
     prescription: '3 × 10-15',
+    videoUrl: 'https://www.youtube.com/watch?v=u74FbPhR8iE',
     setup: [
       'כוונו את הגלגלות לגובה החזה ואחזו ידית בכל יד.',
       'עמדו במרכז בין הגלגלות, צעד אחד קדימה, ברכיים רכות.',
@@ -1364,6 +1373,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['שרירי הירך האחורית', 'ליבה (איזון)'],
     equipment: 'משקל גוף או משקולות יד',
     prescription: '3 × 10-12 צעדים לכל רגל',
+    videoUrl: 'https://www.youtube.com/watch?v=DlhojghkaQ0',
     setup: [
       'עמדו זקופים, רגליים ברוחב האגן, משקולת בכל יד או ידיים על המותניים.',
       'חזה מורם, ליבה מתוחה, מבט קדימה.',
@@ -1394,6 +1404,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['סולאוס'],
     equipment: 'משקל גוף, מדרגה או מכונה',
     prescription: '3-4 × 12-20',
+    videoUrl: 'https://www.youtube.com/watch?v=esdQSIxteQg',
     setup: [
       'עמדו על קצה מדרגה כשכריות כף הרגל עליה והעקבים באוויר.',
       'רגליים ישרות, ברכיים כמעט ישרות, ידיים אוחזות במעקה או משקולות לצדי הגוף.',
@@ -1424,6 +1435,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: [],
     equipment: 'מכונת פשיטת ברכיים',
     prescription: '3 × 12-15',
+    videoUrl: 'https://www.youtube.com/watch?v=iQ92TuvBqRo',
     setup: [
       'שבו במכונה כשהגב צמוד למשענת והברכיים בדיוק מעל ציר הסיבוב.',
       'הניחו את כפות הרגליים מאחורי הכרית, אחזו בידיות הצדדים.',
@@ -1454,6 +1466,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['שרירי הירך האחורית', 'ליבה (איזון)'],
     equipment: 'ספסל או מדרגה + משקולות יד',
     prescription: '3 × 10-12 לכל רגל',
+    videoUrl: 'https://www.youtube.com/watch?v=l4AA5d5mInQ',
     setup: [
       'עמדו מול ספסל או מדרגה בגובה הברך, משקולת בכל יד או ידיים על המותניים.',
       'הניחו כף רגל אחת במלואה על המדרגה, גוף זקוף.',
@@ -1484,6 +1497,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['שרירי הירך האחורית', 'ליבה'],
     equipment: 'משקל גוף (מזרן)',
     prescription: '3 × 12-15',
+    videoUrl: 'https://www.youtube.com/watch?v=Q_Bpj91Yiis',
     setup: [
       'שכבו על הגב, ברכיים כפופות, כפות רגליים שטוחות על הרצפה ברוחב האגן.',
       'העקבים קרובים מספיק לישבן כדי שבחלק העליון השוקיים יהיו כמעט אנכיות.',
@@ -1514,6 +1528,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['אלכסונים'],
     equipment: 'משקל גוף (מזרן)',
     prescription: '3 × 12-20',
+    videoUrl: 'https://www.youtube.com/watch?v=5ER5Of4MOPI',
     setup: [
       'שכבו על הגב, ברכיים כפופות, כפות רגליים שטוחות על הרצפה.',
       'הניחו את הידיים מאחורי הראש (בלי למשוך את הצוואר) או חצו אותן על החזה.',
@@ -1544,6 +1559,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['אלכסונים'],
     equipment: 'כבל',
     prescription: '3 × 10-12 לכל צד',
+    videoUrl: 'https://www.youtube.com/watch?v=f_D0GByfZh0',
     setup: [
       'כוונו את הגלגלת לגובה החזה ועמדו עם הצד לגוף המכונה.',
       'אחזו את הידית בשתי הידיים צמוד לחזה.',
@@ -1574,6 +1590,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['טרפז', 'כתפיים', 'אמה'],
     equipment: 'משקולות יד כבדות או קטלבלים',
     prescription: '3 × 30-40 מטר',
+    videoUrl: 'https://www.youtube.com/watch?v=VBobkldqqvk',
     setup: [
       'הניחו שתי משקולות כבדות לצדי הגוף.',
       'התכופפו עם גב ישר, אחזו בהן והרימו בעזרת הרגליים — כמו דדליפט.',
@@ -1604,6 +1621,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['מכופפי הירך'],
     equipment: 'משקל גוף (מזרן)',
     prescription: '3 × 20-40 שניות',
+    videoUrl: 'https://www.youtube.com/watch?v=hf00_b2sRdc',
     setup: [
       'שכבו על הגב, זרועות מושטות מעל הראש, רגליים ישרות.',
       'הצמידו את הגב התחתון לרצפה — בלי רווח בין הגב למזרן.',
@@ -1634,6 +1652,7 @@ export const EXERCISES: LibraryExercise[] = [
     secondary: ['חזה', 'רגליים', 'ליבה'],
     equipment: 'משקל גוף',
     prescription: '3 × 8-15 חזרות',
+    videoUrl: 'https://www.youtube.com/watch?v=qLBImHhCXSw',
     setup: [
       'עמדו זקופים, רגליים ברוחב הכתפיים, זרועות לצדי הגוף.',
       'וודאו שיש מספיק מקום פנוי מלפנים ומאחור.',

@@ -49,6 +49,10 @@ export default function PhotoAnnotations({ photos, annotations, alignmentNote }:
   const current = annotations.find((a) => a.pose === pose);
   const marks = current?.marks ?? [];
   const lines = current?.alignment ?? [];
+  // Alignment lines are optional — the AI only emits them when the body is
+  // clearly visible, so most scans have none. When no pose has lines, hide
+  // the toggle entirely instead of showing a dead disabled button.
+  const hasAnyLines = annotations.some((a) => (a.alignment?.length ?? 0) > 0);
   const ratio = ratios[pose] ?? 3 / 4;
   const { w: W, h: H } = size;
   const kinds = (Object.keys(MARK_STYLES) as MarkKind[]).filter((k) => marks.some((m) => m.kind === k));
@@ -69,9 +73,11 @@ export default function PhotoAnnotations({ photos, annotations, alignmentNote }:
           <ToggleButton on={showMarks} onClick={() => setShowMarks((v) => !v)} label="סימונים">
             {showMarks ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
           </ToggleButton>
-          <ToggleButton on={showLines} onClick={() => setShowLines((v) => !v)} label="קווי יישור" disabled={!lines.length}>
-            <Ruler className="h-4 w-4" />
-          </ToggleButton>
+          {hasAnyLines && (
+            <ToggleButton on={showLines} onClick={() => setShowLines((v) => !v)} label="קווי יישור">
+              <Ruler className="h-4 w-4" />
+            </ToggleButton>
+          )}
         </div>
       </div>
 
@@ -243,15 +249,14 @@ export default function PhotoAnnotations({ photos, annotations, alignmentNote }:
   );
 }
 
-function ToggleButton({ on, onClick, label, disabled, children }: { on: boolean; onClick: () => void; label: string; disabled?: boolean; children: React.ReactNode }) {
+function ToggleButton({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
   return (
     <button
       onClick={onClick}
-      disabled={disabled}
       title={label}
       aria-pressed={on}
-      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors disabled:opacity-40 ${
-        on && !disabled ? 'border-sky-400/30 bg-sky-400/10 text-sky-200' : 'border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200'
+      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+        on ? 'border-sky-400/30 bg-sky-400/10 text-sky-200' : 'border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200'
       }`}
     >
       {children}

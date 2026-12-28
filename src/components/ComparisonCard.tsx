@@ -31,7 +31,7 @@ export default function ComparisonCard({ comparison, previous, currentPhotos, cu
         </span>
         <div>
           <p className="font-bold text-white">זה הצ'ק-אין הראשון שלכם</p>
-          <p className="mt-0.5 text-sm text-stone-400">שמרו אותו ב-Legacy, והצ'ק-אין הבא יושווה אליו כדי לראות מה באמת השתנה.</p>
+          <p className="mt-0.5 text-sm text-stone-400">שמרו אותו בצ׳ק-אינים, והצ׳ק-אין הבא יושווה אליו כדי לראות מה באמת השתנה.</p>
         </div>
       </section>
     );

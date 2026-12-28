@@ -9,6 +9,7 @@ import { findLibraryExercise, type LibraryExercise } from '@/data/exercises';
 import { ENV_LABEL, SPLIT_META } from '@/data/training';
 import { revertExercise, swapExercise } from '@/lib/planSwap';
 import { parseYouTubeUrl, youtubeEmbedUrl, youtubeThumbnailUrl } from '@/lib/youtube';
+import { announceVideoPlay, useStopVideoOnOtherPlay } from '@/lib/videoPlayback';
 import { exerciseKey, formatSets } from '@/lib/strength';
 import type { Exercise, ExerciseLog, SetLog, Units, WorkoutLogEntry, WorkoutPlan } from '@/types';
 
@@ -55,6 +56,9 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
   const [technique, setTechnique] = useState<LibraryExercise | null>(null);
   /** Exercise currently playing its demo video inline in its program row (no sheet, no scrolling). */
   const [playing, setPlaying] = useState<string | null>(null);
+  // A video started anywhere else in the app (library card, detail sheet)
+  // stops the inline one — only one demo plays at a time.
+  useStopVideoOnOtherPlay(playing ?? '', () => setPlaying(null));
   const [swapping, setSwapping] = useState<{ dayIndex: number; name: string } | null>(null);
   const swapTarget = swapping ? plan.weeks[weekIndex]?.days[swapping.dayIndex]?.exercises.find((e) => e.name === swapping.name) : undefined;
   const rules = plan.split || plan.rules?.length ? [...(plan.rules ?? []), VARIETY_RULE] : [];
@@ -173,7 +177,22 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                             <div className="flex items-start gap-3">
                               {lib ? (
                                 <button
-                                  onClick={() => (ytId ? setPlaying(isPlaying ? null : playKey) : setTechnique(lib))}
+                                  onClick={() => {
+                                    if (!ytId) {
+                                      setPlaying(null);
+                                      setTechnique(lib);
+                                      return;
+                                    }
+                                    if (isPlaying) {
+                                      setPlaying(null);
+                                      return;
+                                    }
+                                    // Announce first: every other player stops
+                                    // before this one starts, so only one
+                                    // demo video plays at a time.
+                                    announceVideoPlay(playKey);
+                                    setPlaying(playKey);
+                                  }}
                                   aria-label={ytId ? `ניגון סרטון: ${lib.he}` : `הסבר טכני: ${lib.he}`}
                                   className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-stone-800 transition-transform active:scale-95"
                                 >
@@ -215,7 +234,12 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                                 {ex.name}
                                 {lib && (
                                   <button
-                                    onClick={() => setTechnique(lib)}
+                                    onClick={() => {
+                                      // The detail sheet covers the screen:
+                                      // stop the inline video behind it.
+                                      setPlaying(null);
+                                      setTechnique(lib);
+                                    }}
                                     aria-label={`הסבר טכני: ${lib.he}`}
                                     className="ms-2 inline-flex translate-y-0.5 items-center gap-1 rounded-full bg-sky-400/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300 transition-colors hover:bg-sky-400/20"
                                   >
@@ -248,7 +272,10 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                             )}
                             <div className="mt-2 flex gap-2">
                               <button
-                                onClick={() => setLogging({ exercise: ex, sessionKey: key })}
+                                onClick={() => {
+                                  setPlaying(null);
+                                  setLogging({ exercise: ex, sessionKey: key });
+                                }}
                                 className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold transition-all active:scale-[0.99] ${
                                   logged
                                     ? 'bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15'
@@ -259,7 +286,10 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                                 <span className="truncate">{logged ? <span className="num">{formatSets(logged.sets, units)}</span> : 'תיעוד משקל וחזרות'}</span>
                               </button>
                               <button
-                                onClick={() => setSwapping({ dayIndex: di, name: ex.name })}
+                                onClick={() => {
+                                  setPlaying(null);
+                                  setSwapping({ dayIndex: di, name: ex.name });
+                                }}
                                 aria-label={`החלפת ${ex.name}`}
                                 className="flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-800 px-3 py-2 text-xs font-semibold text-stone-300 transition-all hover:border-sky-400/50 hover:text-sky-200 active:scale-95"
                               >
