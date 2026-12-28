@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Share2, Trash2, Users, WifiOff } from 'lucide-react';
+import { AlertCircle, Dumbbell, Share2, Trash2, Users, WifiOff } from 'lucide-react';
 import PhotoStep from '@/components/PhotoStep';
 import ProfileStep from '@/components/ProfileStep';
+import GuestPlan from '@/components/GuestPlan';
 import { BTN_PRIMARY } from '@/components/Section';
 import AnalyzingView from '@/components/AnalyzingView';
 import ResultsStep from '@/components/ResultsStep';
@@ -13,9 +14,15 @@ import type { Analysis, CapturedPhoto, Pose, Profile } from '@/types';
 type Props = {
   /** Back to the user's own scan. Unmounting this component drops all guest data. */
   onExit: () => void;
+  /**
+   * 'scan' (default): details → photos → analysis → result, with a plan
+   * button on the result. 'plan': details → plan preferences → plan,
+   * skipping photos and analysis entirely.
+   */
+  startMode?: 'scan' | 'plan';
 };
 
-type Step = 'details' | 'photos' | 'loading' | 'error' | 'results';
+type Step = 'details' | 'photos' | 'loading' | 'error' | 'results' | 'plan';
 
 const POSES: Pose[] = ['front', 'side', 'back'];
 
@@ -29,7 +36,7 @@ const POSES: Pose[] = ['front', 'side', 'back'];
  * discards everything. The only thing that leaves the device is the analysis
  * request itself, via the existing analyzePhysique call.
  */
-export default function GuestScan({ onExit }: Props) {
+export default function GuestScan({ onExit, startMode = 'scan' }: Props) {
   const [step, setStep] = useState<Step>('details');
   const [guestProfile, setGuestProfile] = useState<Profile | null>(null);
   const [photos, setPhotos] = useState<Partial<Record<Pose, CapturedPhoto>>>({});
@@ -148,6 +155,17 @@ export default function GuestScan({ onExit }: Props) {
     );
   }
 
+  if (step === 'plan' && guestProfile) {
+    return (
+      <GuestPlan
+        profile={guestProfile}
+        analysis={analysis}
+        onBack={() => setStep(startMode === 'plan' ? 'details' : 'results')}
+        onExit={onExit}
+      />
+    );
+  }
+
   if (step === 'results' && analysis) {
     return (
       <div className="space-y-4">
@@ -164,6 +182,12 @@ export default function GuestScan({ onExit }: Props) {
           restartLabel="סריקת חבר חדשה"
         />
         <div className="space-y-3">
+          <button
+            onClick={() => setStep('plan')}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 px-6 py-3.5 text-sm font-extrabold text-stone-950 transition-all hover:bg-sky-300 active:scale-[0.98]"
+          >
+            <Dumbbell className="h-5 w-5" /> בניית תוכנית אימון לחבר
+          </button>
           <button onClick={share} className={BTN_PRIMARY}>
             <Share2 className="h-5 w-5" /> שתפו את התוצאה עם החבר
           </button>
@@ -219,17 +243,27 @@ export default function GuestScan({ onExit }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200">
-        סריקה חד-פעמית של חבר — ודאו שהחבר מסכים. שלוש התמונות נשלחות לניתוח בינה מלאכותית ונמחקות מיד אחר כך: לא נשמרות במכשיר, לא בענן, ולא בתוכנית שלכם.
-      </div>
+      {startMode === 'plan' ? (
+        <div className="rounded-2xl border border-sky-400/40 bg-sky-400/10 px-4 py-3 text-sm font-semibold text-sky-200">
+          תוכנית אימון חד-פעמית לחבר — בלי סריקה. הפרטים והתוכנית לא נשמרים: לא במכשיר, לא בענן, ולא בתוכנית שלכם.
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200">
+          סריקה חד-פעמית של חבר — ודאו שהחבר מסכים. שלוש התמונות נשלחות לניתוח בינה מלאכותית ונמחקות מיד אחר כך: לא נשמרות במכשיר, לא בענן, ולא בתוכנית שלכם.
+        </div>
+      )}
       <ProfileStep
-        initial={null}
-        title="סריקה חד-פעמית של חבר"
-        subtitle="כמה פרטים של החבר, רק כדי שהניתוח יתאים לו. הפרטים לא נשמרים."
-        submitLabel="המשך לצילום"
+        initial={guestProfile}
+        title={startMode === 'plan' ? 'תוכנית אימון לחבר' : 'סריקה חד-פעמית של חבר'}
+        subtitle={
+          startMode === 'plan'
+            ? 'כמה פרטים של החבר, רק כדי שהתוכנית תתאים לו. הפרטים לא נשמרים.'
+            : 'כמה פרטים של החבר, רק כדי שהניתוח יתאים לו. הפרטים לא נשמרים.'
+        }
+        submitLabel={startMode === 'plan' ? 'המשך להעדפות אימון' : 'המשך לצילום'}
         onSubmit={(p) => {
           setGuestProfile(p);
-          setStep('photos');
+          setStep(startMode === 'plan' ? 'plan' : 'photos');
           window.scrollTo({ top: 0 });
         }}
       />

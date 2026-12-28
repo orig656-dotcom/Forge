@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crown, LogOut, Plus, RefreshCw, Share2, Trash2, UserPlus, Users } from 'lucide-react';
 import { getSession, subscribeAuth } from '@/lib/authSync';
 import {
@@ -62,6 +62,13 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
   const [createdGroupName, setCreatedGroupName] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  /** The user id the board was last loaded for (undefined = not seen yet). */
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  const selectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   const myProgress = useMemo(
     () => buildGroupProgress({ workoutLog, exerciseLogs, activities, retention }),
@@ -116,6 +123,12 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
   useEffect(() => {
     if (!user) return;
     let alive = true;
+    // On an account switch the previous account's board (with its
+    // "אתה/את" tag) must not linger: clear it now and reload it for the
+    // new user once their groups are loaded.
+    const switched = prevUserIdRef.current !== undefined && prevUserIdRef.current !== user.id;
+    prevUserIdRef.current = user.id;
+    if (switched) setBoard(null);
     // Load THIS user's stored name — replace whatever the field showed
     // for a previous account on this device, never keep it. Prefer the
     // name the user chose when joining (from their membership row), so a
@@ -128,11 +141,17 @@ export default function GroupBoard({ workoutLog, exerciseLogs, activities, reten
       setDisplayName(name);
       // Push my current progress so the board is live.
       await syncMyGroupProgress(name, myProgress);
+      if (!alive) return;
+      if (switched) {
+        const id = selectedIdRef.current;
+        if (id && loaded.some((g) => g.id === id)) void loadBoard(id);
+        else if (id) setSelectedId(null);
+      }
     })();
     return () => {
       alive = false;
     };
-  }, [user, loadGroups, myProgress]);
+  }, [user, loadGroups, loadBoard, myProgress]);
 
   useEffect(() => {
     if (selectedId) void loadBoard(selectedId);

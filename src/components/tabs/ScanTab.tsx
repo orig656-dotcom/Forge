@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Users, WifiOff } from 'lucide-react';
+import { AlertCircle, Dumbbell, Users, WifiOff } from 'lucide-react';
 import PhotoStep from '@/components/PhotoStep';
 import GuestScan from '@/components/GuestScan';
 import { BTN_PRIMARY } from '@/components/Section';
@@ -111,8 +111,8 @@ export default function ScanTab({
   onBuildPlan,
 }: Props) {
   const [phase, setPhase] = useState<Phase>('photos');
-  /** 'guest' opens the one-time friend scan — a separate flow that never touches the user's own data. */
-  const [mode, setMode] = useState<'own' | 'guest'>('own');
+  /** 'guest' opens the one-time friend scan, 'guest-plan' the one-time friend plan — separate flows that never touch the user's own data. */
+  const [mode, setMode] = useState<'own' | 'guest' | 'guest-plan'>('own');
   // Restore photos captured before a refresh interrupted an analysis.
   const [photos, setPhotos] = useState<Partial<Record<Pose, CapturedPhoto>>>(() => restoreSessionPhotos());
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -211,6 +211,8 @@ export default function ScanTab({
   // One-time friend scan: its own screen, its own state — nothing of it
   // reaches the user's profile, plan, check-ins or history.
   if (mode === 'guest') return <GuestScan onExit={() => setMode('own')} />;
+  // One-time friend plan, without a scan first: same privacy model.
+  if (mode === 'guest-plan') return <GuestScan startMode="plan" onExit={() => setMode('own')} />;
 
   if (phase === 'loading') return <AnalyzingView onCancel={cancel} />;
 
@@ -304,6 +306,13 @@ export default function ScanTab({
         >
           <Users className="h-5 w-5" /> סריקת חבר חד-פעמית
         </button>
+        <button
+          onClick={() => setMode('guest-plan')}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-400/50 bg-sky-400/10 px-6 py-3 text-sm font-extrabold text-sky-200 transition-all hover:bg-sky-400/20 active:scale-[0.98]"
+        >
+          <Dumbbell className="h-5 w-5" /> תוכנית אימון לחבר — בלי סריקה
+        </button>
+        <p className="mt-3 text-center text-xs text-stone-500">גם התוכנית חד-פעמית: הפרטים והתוכנית לא נשמרים אצלכם.</p>
       </div>
     </div>
   );

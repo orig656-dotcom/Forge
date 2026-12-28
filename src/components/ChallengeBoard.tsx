@@ -78,6 +78,13 @@ export default function ChallengeBoard() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  /** The user id the board was last loaded for (undefined = not seen yet). */
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  const selectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
   const [uploadKind, setUploadKind] = useState<ChallengePhotoKind>('before');
   const [uploading, setUploading] = useState(false);
   const [legacyItems, setLegacyItems] = useState<LegacyPhotoItem[]>([]);
@@ -132,6 +139,15 @@ export default function ChallengeBoard() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
+    // On an account switch the previous account's board (with its
+    // "אתה/את" tag and its signed photo URLs) must not linger: clear it
+    // now and reload it for the new user once their challenges load.
+    const switched = prevUserIdRef.current !== undefined && prevUserIdRef.current !== user.id;
+    prevUserIdRef.current = user.id;
+    if (switched) {
+      setBoard(null);
+      setPhotoUrls({});
+    }
     // Load THIS user's stored name — replace whatever the field showed
     // for a previous account on this device, never keep it. Prefer the
     // name the user chose when joining (from their membership row), so a
@@ -142,6 +158,11 @@ export default function ChallengeBoard() {
       const mine = loaded.find((c) => c.myDisplayName)?.myDisplayName;
       const name = getGroupDisplayName(user.id) ?? mine ?? defaultDisplayName(user.email);
       setDisplayName(name);
+      if (switched) {
+        const id = selectedIdRef.current;
+        if (id && loaded.some((c) => c.id === id)) void loadBoard(id);
+        else if (id) setSelectedId(null);
+      }
     })();
     listLegacy()
       .then((entries) => setLegacyItems(legacyPhotoItems(entries)))
@@ -149,7 +170,7 @@ export default function ChallengeBoard() {
     return () => {
       alive = false;
     };
-  }, [user, loadChallenges]);
+  }, [user, loadChallenges, loadBoard]);
 
   useEffect(() => {
     if (selectedId) void loadBoard(selectedId);

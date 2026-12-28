@@ -18,16 +18,18 @@ type Props = {
   log: WorkoutLogEntry[];
   exerciseLogs: ExerciseLog[];
   units: Units;
-  onToggle: (key: string) => void;
-  onLogExercise: (exercise: string, sessionKey: string, sets: SetLog[]) => void;
-  onNewPlan: () => void;
-  onPlanChange: (plan: WorkoutPlan) => void;
+  /** Guest (one-time friend) plan: read-only — no logging, swapping, completing or saving. */
+  guest?: boolean;
+  onToggle?: (key: string) => void;
+  onLogExercise?: (exercise: string, sessionKey: string, sets: SetLog[]) => void;
+  onNewPlan?: () => void;
+  onPlanChange?: (plan: WorkoutPlan) => void;
   exclusions?: string[];
 };
 
 const VARIETY_RULE = 'כלל גיוון: לפחות 40% מהתרגילים מתחלפים בין תוכנית לתוכנית, כדי שהגוף ימשיך לקבל גירוי חדש.';
 
-export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onToggle, onLogExercise, onNewPlan, onPlanChange, exclusions = [] }: Props) {
+export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest, onToggle, onLogExercise, onNewPlan, onPlanChange, exclusions = [] }: Props) {
   const done = new Set(log.filter((l) => l.planId === plan.id).map((l) => l.key));
   const total = plan.weeks.reduce((n, w) => n + w.days.length, 0);
   const firstOpenWeek = plan.weeks.findIndex((w, wi) => w.days.some((_, di) => !done.has(`${wi}-${di}`)));
@@ -79,7 +81,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
   return (
     <div className="animate-fade-up space-y-6">
       <section className="rounded-3xl border border-stone-800 bg-gradient-to-br from-stone-900 to-stone-950 p-5">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">התוכנית שלך</p>
+        <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">{guest ? 'תוכנית האימון של החבר' : 'התוכנית שלך'}</p>
         <h1 className="mt-2 text-2xl font-extrabold text-white">{plan.title}</h1>
         {(badge || environments.length > 0) && (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -98,17 +100,19 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
           </div>
         )}
         <p className="mt-2 text-sm text-stone-300">{plan.overview}</p>
-        <div className="mt-5">
-          <div className="mb-2 flex justify-between text-xs font-semibold">
-            <span className="text-stone-400">
-              <span className="num">{done.size}</span> מתוך <span className="num">{total}</span> אימונים
-            </span>
-            <span className="num text-emerald-300">{pct}%</span>
+        {!guest && (
+          <div className="mt-5">
+            <div className="mb-2 flex justify-between text-xs font-semibold">
+              <span className="text-stone-400">
+                <span className="num">{done.size}</span> מתוך <span className="num">{total}</span> אימונים
+              </span>
+              <span className="num text-emerald-300">{pct}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-stone-800">
+              <div className="h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${pct}%` }} />
+            </div>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-stone-800">
-            <div className="h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
+        )}
       </section>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -270,46 +274,50 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
                             {ex.originalName && (
                               <p className="mt-0.5 text-[11px] text-sky-300/80">הוחלף במקום: {ex.originalName}</p>
                             )}
-                            <div className="mt-2 flex gap-2">
-                              <button
-                                onClick={() => {
-                                  setPlaying(null);
-                                  setLogging({ exercise: ex, sessionKey: key });
-                                }}
-                                className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold transition-all active:scale-[0.99] ${
-                                  logged
-                                    ? 'bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15'
-                                    : 'border border-dashed border-stone-700 text-stone-400 hover:border-emerald-400/50 hover:text-white'
-                                }`}
-                              >
-                                {logged ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} /> : <NotebookPen className="h-3.5 w-3.5 shrink-0" />}
-                                <span className="truncate">{logged ? <span className="num">{formatSets(logged.sets, units)}</span> : 'תיעוד משקל וחזרות'}</span>
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setPlaying(null);
-                                  setSwapping({ dayIndex: di, name: ex.name });
-                                }}
-                                aria-label={`החלפת ${ex.name}`}
-                                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-800 px-3 py-2 text-xs font-semibold text-stone-300 transition-all hover:border-sky-400/50 hover:text-sky-200 active:scale-95"
-                              >
-                                <ArrowLeftRight className="h-3.5 w-3.5" /> החלפה
-                              </button>
-                            </div>
+                            {!guest && (
+                              <div className="mt-2 flex gap-2">
+                                <button
+                                  onClick={() => {
+                                    setPlaying(null);
+                                    setLogging({ exercise: ex, sessionKey: key });
+                                  }}
+                                  className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold transition-all active:scale-[0.99] ${
+                                    logged
+                                      ? 'bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15'
+                                      : 'border border-dashed border-stone-700 text-stone-400 hover:border-emerald-400/50 hover:text-white'
+                                  }`}
+                                >
+                                  {logged ? <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} /> : <NotebookPen className="h-3.5 w-3.5 shrink-0" />}
+                                  <span className="truncate">{logged ? <span className="num">{formatSets(logged.sets, units)}</span> : 'תיעוד משקל וחזרות'}</span>
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setPlaying(null);
+                                    setSwapping({ dayIndex: di, name: ex.name });
+                                  }}
+                                  aria-label={`החלפת ${ex.name}`}
+                                  className="flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-800 px-3 py-2 text-xs font-semibold text-stone-300 transition-all hover:border-sky-400/50 hover:text-sky-200 active:scale-95"
+                                >
+                                  <ArrowLeftRight className="h-3.5 w-3.5" /> החלפה
+                                </button>
+                              </div>
+                            )}
                               </div>
                             </div>
                           </li>
                         );
                       })}
                     </ul>
-                    <button
-                      onClick={() => onToggle(key)}
-                      className={`mt-2 w-full rounded-xl py-3 text-sm font-extrabold transition-all active:scale-[0.98] ${
-                        isDone ? 'bg-stone-800 text-stone-300 hover:bg-stone-700' : 'bg-emerald-400 text-stone-950 hover:bg-emerald-300'
-                      }`}
-                    >
-                      {isDone ? 'ביטול סימון ההשלמה' : 'סימון האימון כהושלם'}
-                    </button>
+                    {!guest && (
+                      <button
+                        onClick={() => onToggle?.(key)}
+                        className={`mt-2 w-full rounded-xl py-3 text-sm font-extrabold transition-all active:scale-[0.98] ${
+                          isDone ? 'bg-stone-800 text-stone-300 hover:bg-stone-700' : 'bg-emerald-400 text-stone-950 hover:bg-emerald-300'
+                        }`}
+                      >
+                        {isDone ? 'ביטול סימון ההשלמה' : 'סימון האימון כהושלם'}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -362,11 +370,11 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
             environments={plan.environments}
             exclusions={exclusions}
             onPick={(name) => {
-              onPlanChange(swapExercise(plan, swapping.dayIndex, swapTarget.name, name));
+              onPlanChange?.(swapExercise(plan, swapping.dayIndex, swapTarget.name, name));
               setSwapping(null);
             }}
             onRevert={() => {
-              onPlanChange(revertExercise(plan, swapping.dayIndex, swapTarget.name));
+              onPlanChange?.(revertExercise(plan, swapping.dayIndex, swapTarget.name));
               setSwapping(null);
             }}
           />
@@ -381,7 +389,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
             units={units}
             existing={activeExisting}
             history={historyFor(logging.exercise.name, activeExisting)}
-            onSave={(sets) => onLogExercise(logging.exercise.name, logging.sessionKey, sets)}
+            onSave={(sets) => onLogExercise?.(logging.exercise.name, logging.sessionKey, sets)}
             onClose={() => setLogging(null)}
           />
         )}
@@ -391,25 +399,29 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, onTogg
         {technique && <ExerciseCard key={technique.id} exercise={technique} defaultOpen />}
       </Sheet>
 
-      {confirmNew ? (
-        <div className="space-y-3 rounded-2xl border border-stone-800 p-4">
-          <p className="text-sm text-stone-300">להחליף את התוכנית? אימונים שהשלמת ימשיכו להיספר בהתקדמות שלך.</p>
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => setConfirmNew(false)} className="rounded-xl border border-stone-700 py-3 text-sm font-semibold text-stone-200">
-              ביטול
+      {!guest && (
+        <>
+          {confirmNew ? (
+            <div className="space-y-3 rounded-2xl border border-stone-800 p-4">
+              <p className="text-sm text-stone-300">להחליף את התוכנית? אימונים שהשלמת ימשיכו להיספר בהתקדמות שלך.</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button onClick={() => setConfirmNew(false)} className="rounded-xl border border-stone-700 py-3 text-sm font-semibold text-stone-200">
+                  ביטול
+                </button>
+                <button onClick={() => onNewPlan?.()} className="rounded-xl bg-white py-3 text-sm font-extrabold text-stone-950">
+                  תוכנית חדשה
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmNew(true)}
+              className="flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-stone-500 transition-colors hover:text-white"
+            >
+              <RefreshCw className="h-4 w-4" /> בניית תוכנית חדשה
             </button>
-            <button onClick={onNewPlan} className="rounded-xl bg-white py-3 text-sm font-extrabold text-stone-950">
-              תוכנית חדשה
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setConfirmNew(true)}
-          className="flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-stone-500 transition-colors hover:text-white"
-        >
-          <RefreshCw className="h-4 w-4" /> בניית תוכנית חדשה
-        </button>
+          )}
+        </>
       )}
     </div>
   );
