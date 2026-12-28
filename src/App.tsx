@@ -17,7 +17,6 @@ import ProfileStep from '@/components/ProfileStep';
 import RetentionHome from '@/components/RetentionHome';
 import ThemeSettings from '@/components/ThemeSettings';
 import Sheet from '@/components/Sheet';
-import SignInCard from '@/components/SignInCard';
 import StatusBanners from '@/components/StatusBanners';
 import { getSession, subscribeAuth } from '@/lib/authSync';
 import type { User } from '@supabase/supabase-js';
@@ -349,7 +348,6 @@ function App() {
         <div hidden={tab !== 'scan'} className="mb-5 space-y-4">
           <InstallCard />
           <HomeHero isTrainingDay={!!todayDay} dayLabel={todayDay?.name} hasWeighedToday={hasWeighedToday} onStartWorkout={() => go('train')} onRestAction={() => go('legacy')} />
-          {!user && <SignInCard onSignIn={() => setAuthOpen(true)} />}
           <ProgressStrip
             streakDays={streak.days}
             level={level.level}
