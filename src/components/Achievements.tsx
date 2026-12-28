@@ -52,7 +52,7 @@ export function LatestPR({ prs, units }: { prs: PR[]; units: Units }) {
   }
   const gain = pr.previous > 0 ? Math.round(((pr.score - pr.previous) / pr.previous) * 100) : null;
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-amber-400/30 bg-gradient-to-br from-amber-400/15 via-stone-900 to-stone-900 p-5">
+    <section className="keep-dark relative overflow-hidden rounded-3xl border border-amber-400/30 bg-gradient-to-br from-amber-400/15 via-stone-900 to-stone-900 p-5">
       <style>{SHINE_CSS}</style>
       <span className="badge-shine" />
       <div className="flex items-center gap-2 text-xs font-bold text-amber-300">

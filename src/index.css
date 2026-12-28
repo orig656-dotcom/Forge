@@ -178,7 +178,12 @@ html.light .field::placeholder {
 html.light .bg-red-500.text-white { color: #fff; }
 /* Dark media zones (exercise demo area) keep their dark look. */
 html.light .keep-dark .bg-stone-950\/70 { background-color: rgb(12 10 9 / var(--tw-bg-opacity, 1)); }
+html.light .keep-dark .bg-stone-800 { background-color: rgb(41 37 36 / var(--tw-bg-opacity, 1)); }
+html.light .keep-dark .bg-stone-900 { background-color: rgb(28 25 23 / var(--tw-bg-opacity, 1)); }
+html.light .keep-dark .text-stone-200 { color: rgb(231 229 228 / var(--tw-text-opacity, 1)); }
 html.light .keep-dark .text-stone-300 { color: rgb(214 211 209 / var(--tw-text-opacity, 1)); }
 html.light .keep-dark .text-stone-400 { color: rgb(168 162 158 / var(--tw-text-opacity, 1)); }
+html.light .keep-dark .text-stone-500 { color: rgb(120 113 108 / var(--tw-text-opacity, 1)); }
+html.light .keep-dark .text-emerald-300 { color: rgb(110 231 183 / var(--tw-text-opacity, 1)); }
 html.light .keep-dark .text-amber-300 { color: rgb(252 211 77 / var(--tw-text-opacity, 1)); }
 html.light .keep-dark .text-white { color: rgb(255 255 255 / var(--tw-text-opacity, 1)); }

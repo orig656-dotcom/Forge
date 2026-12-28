@@ -80,7 +80,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest,
 
   return (
     <div className="animate-fade-up space-y-6">
-      <section className="rounded-3xl border border-stone-800 bg-gradient-to-br from-stone-900 to-stone-950 p-5">
+      <section className="keep-dark rounded-3xl border border-stone-800 bg-gradient-to-br from-stone-900 to-stone-950 p-5">
         <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">{guest ? 'תוכנית האימון של החבר' : 'התוכנית שלך'}</p>
         <h1 className="mt-2 text-2xl font-extrabold text-white">{plan.title}</h1>
         {(badge || environments.length > 0) && (
