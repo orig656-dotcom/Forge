@@ -42,6 +42,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Drop precaches from older deployments, so a stale shell can
+        // never keep serving chunks that no longer exist.
+        cleanupOutdatedCaches: true,
         // App-shell fallback: navigation requests load the SPA shell offline.
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
