@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Flame, Plus, ScanBarcode, Search, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Flame, Pencil, Plus, ScanBarcode, Search, Trash2, UtensilsCrossed, Zap } from 'lucide-react';
 import { searchFoods, type Food } from '@/data/foods';
 import BarcodeScanner from '@/components/BarcodeScanner';
+import EditFoodEntrySheet from '@/components/EditFoodEntrySheet';
+import QuickAddFood, { type QuickAddInput } from '@/components/QuickAddFood';
 import type { OffProduct } from '@/lib/barcode';
 import UndoToast, { useUndoToast } from '@/components/UndoToast';
 import {
@@ -11,6 +13,7 @@ import {
   bankFoodQuest,
   buildCustomEntry,
   buildEntry,
+  buildQuickEntry,
   dayLabel,
   entriesForDay,
   entryDisplayName,
@@ -72,7 +75,9 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Food | null>(null);
   const [grams, setGrams] = useState('100');
-  const [showCustom, setShowCustom] = useState(false);
+  /** Which add form is open: search (default), manual per-100g food, or quick totals. */
+  const [addMode, setAddMode] = useState<'search' | 'custom' | 'quick'>('search');
+  const [editing, setEditing] = useState<FoodEntry | null>(null);
   const [showScanner, setShowScanner] = useState(false);
   const [scannedNote, setScannedNote] = useState<string | null>(null);
   const [customName, setCustomName] = useState('');
@@ -116,7 +121,7 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
     setCustomCarbs(String(product.per100.carbs));
     setCustomFat(String(product.per100.fat));
     setGrams('100');
-    setShowCustom(true);
+    setAddMode('custom');
     setShowScanner(false);
     setScannedNote(`נמצא ב־Open Food Facts: ${product.name}${product.brand ? ` (${product.brand})` : ''} — בדקו את הערכים ואשרו.`);
   };
@@ -142,7 +147,7 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
     };
     setEntries((prev) => [...prev, buildCustomEntry({ meal, name, grams: gramsNum, per100, date: selectedDayIso })]);
     bankQuest();
-    setShowCustom(false);
+    setAddMode('search');
     setScannedNote(null);
     setCustomName('');
     setCustomKcal('');
@@ -150,6 +155,19 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
     setCustomCarbs('');
     setCustomFat('');
     setGrams('100');
+  };
+
+  /**
+   * Quick Add: totals actually eaten, stored directly — counts in the meal
+   * total and the daily totals exactly like any other entry.
+   */
+  const addQuick = (input: QuickAddInput) => {
+    setEntries((prev) => [
+      ...prev,
+      buildQuickEntry({ meal, name: input.name, totals: input.totals, grams: input.grams, date: selectedDayIso }),
+    ]);
+    bankQuest();
+    setAddMode('search');
   };
 
   const removeEntry = (id: string) => {
@@ -315,7 +333,7 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
           ))}
         </div>
 
-        {!showCustom ? (
+        {addMode === 'search' && (
           <>
             <div className="relative">
               <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
@@ -333,7 +351,7 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
 
             {query.trim() && !selected && (
               <ul className="divide-y divide-stone-800 overflow-hidden rounded-2xl border border-stone-800">
-                {results.length === 0 && <li className="p-4 text-sm text-stone-400">לא נמצא מאכל — אפשר להוסיף אותו ידנית למטה.</li>}
+                {results.length === 0 && <li className="p-4 text-sm text-stone-400">לא נמצא מאכל — אפשר להוסיף אותו עם ״מאכל חדש״ או ״הוספה מהירה״ למטה.</li>}
                 {results.map((f) => (
                   <li key={f.id}>
                     <button
@@ -414,11 +432,24 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
               </div>
             )}
 
-            <button onClick={() => setShowCustom(true)} className="text-sm font-bold text-emerald-300 transition-colors hover:text-emerald-200">
-              + מאכל לא ברשימה? הוספה ידנית
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setAddMode('quick')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-extrabold text-stone-950 transition-colors hover:bg-emerald-300"
+              >
+                <Zap className="h-4 w-4" /> הוספה מהירה
+              </button>
+              <button
+                onClick={() => setAddMode('custom')}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-stone-700 px-4 py-2.5 text-sm font-extrabold text-stone-200 transition-colors hover:bg-stone-800"
+              >
+                <Plus className="h-4 w-4" /> מאכל חדש
+              </button>
+            </div>
           </>
-        ) : (
+        )}
+        {addMode === 'quick' && <QuickAddFood meal={meal} onAdd={addQuick} onCancel={() => setAddMode('search')} />}
+        {addMode === 'custom' && (
           <div className="space-y-3 rounded-2xl border border-stone-700 bg-stone-950/60 p-4">
             <p className="text-sm font-bold text-white">מאכל ידני — ערכים ל-100 גרם</p>
             <input
@@ -471,7 +502,7 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
                 הוספה ל{MEAL_LABELS[meal]}
               </button>
               <button
-                onClick={() => setShowCustom(false)}
+                onClick={() => setAddMode('search')}
                 className="rounded-2xl border border-stone-700 px-4 py-2.5 text-sm font-bold text-stone-300 transition-colors hover:bg-stone-800"
               >
                 ביטול
@@ -505,18 +536,25 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
               </div>
               <ul className="mt-3 divide-y divide-stone-800">
                 {mealEntries.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-white">
-                        {entryDisplayName(e)}
-                        {e.custom && <span className="ms-2 rounded-full bg-stone-800 px-2 py-0.5 text-[10px] font-bold text-stone-400">ידני</span>}
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        <span className="num">{e.grams}</span> ג׳ · חלבון <span className="num">{fmt(e.protein)}</span> · פחמימות{' '}
-                        <span className="num">{fmt(e.carbs)}</span> · שומן <span className="num">{fmt(e.fat)}</span>
-                      </p>
-                    </div>
-                    <p className="num shrink-0 text-sm font-extrabold text-white">{e.kcal} קק"ל</p>
+                  <li key={e.id} className="flex items-center gap-2 py-3 first:pt-1 last:pb-0">
+                    <button
+                      onClick={() => setEditing(e)}
+                      aria-label={`עריכת ${entryDisplayName(e)}`}
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-start transition-colors hover:bg-stone-800/50"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-white">
+                          {entryDisplayName(e)}
+                          {e.custom && <span className="ms-2 rounded-full bg-stone-800 px-2 py-0.5 text-[10px] font-bold text-stone-400">ידני</span>}
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          <span className="num">{e.grams}</span> ג׳ · חלבון <span className="num">{fmt(e.protein)}</span> · פחמימות{' '}
+                          <span className="num">{fmt(e.carbs)}</span> · שומן <span className="num">{fmt(e.fat)}</span>
+                        </p>
+                      </div>
+                      <p className="num shrink-0 text-sm font-extrabold text-white">{e.kcal} קק"ל</p>
+                      <Pencil className="h-4 w-4 shrink-0 text-stone-600" />
+                    </button>
                     <button
                       onClick={() => removeEntry(e.id)}
                       aria-label={`מחיקת ${entryDisplayName(e)}`}
@@ -535,6 +573,12 @@ export default function FoodLog({ targets, retention, onRetentionChange }: Props
       <p className="text-xs text-stone-500">
         הערכים התזונתיים הם ממוצעים כלליים ל-100 גרם, לצורך מעקב יומי — לא תחליף לייעוץ תזונתי אישי.
       </p>
+      <EditFoodEntrySheet
+        entry={editing}
+        onClose={() => setEditing(null)}
+        onSave={(updated) => setEntries((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))}
+        onDelete={(id) => removeEntry(id)}
+      />
       <UndoToast undo={undo} onUndo={handleUndo} onDismiss={dismissUndo} />
     </div>
   );

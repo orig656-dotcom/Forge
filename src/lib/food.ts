@@ -88,6 +88,63 @@ export function buildCustomEntry(input: { meal: MealId; name: string; grams: num
   };
 }
 
+/** Round a stored macro value the way entries store it (kcal whole, the rest 1 decimal). */
+function roundStored(value: number, whole: boolean): number {
+  const v = Math.max(0, Number.isFinite(value) ? value : 0);
+  return whole ? Math.round(v) : Math.round(v * 10) / 10;
+}
+
+/**
+ * Quick Add (MyFitnessPal-style): the user types the totals actually eaten —
+ * calories, protein, carbs and fat for the portion — instead of per-100g
+ * values. Totals are stored directly on the entry (no back-computed per-100g
+ * values), so totalsVsTargets and the entry list work with no special cases.
+ * Grams is optional (0 when the user doesn't know the weight).
+ */
+export function buildQuickEntry(input: {
+  meal: MealId;
+  /** Optional name — defaults to "הוספה מהירה" when blank. */
+  name?: string;
+  /** Totals for the portion actually eaten. */
+  totals: Macros;
+  /** Optional weight of the portion in grams. */
+  grams?: number;
+  date?: string;
+}): FoodEntry {
+  const name = input.name?.trim() || 'הוספה מהירה';
+  return {
+    id: crypto.randomUUID(),
+    date: input.date ?? new Date().toISOString(),
+    meal: input.meal,
+    name,
+    grams: Math.max(0, input.grams ?? 0),
+    kcal: roundStored(input.totals.kcal, true),
+    protein: roundStored(input.totals.protein, false),
+    carbs: roundStored(input.totals.carbs, false),
+    fat: roundStored(input.totals.fat, false),
+    custom: true,
+  };
+}
+
+/**
+ * Edit a logged entry in place: replaces the stored totals (and grams) with
+ * the given values. Nothing is rescaled and the library is never touched —
+ * for an entry built from a library food this overrides that entry only.
+ */
+export function updateFoodEntry(
+  entry: FoodEntry,
+  patch: Partial<Pick<FoodEntry, 'grams' | 'kcal' | 'protein' | 'carbs' | 'fat'>>,
+): FoodEntry {
+  return {
+    ...entry,
+    grams: patch.grams !== undefined ? Math.max(0, patch.grams) : entry.grams,
+    kcal: patch.kcal !== undefined ? roundStored(patch.kcal, true) : entry.kcal,
+    protein: patch.protein !== undefined ? roundStored(patch.protein, false) : entry.protein,
+    carbs: patch.carbs !== undefined ? roundStored(patch.carbs, false) : entry.carbs,
+    fat: patch.fat !== undefined ? roundStored(patch.fat, false) : entry.fat,
+  };
+}
+
 /** All entries logged on a given local day (`YYYY-MM-DD`, defaults to today). */
 export function entriesForDay(entries: FoodEntry[], day: string = toDateKey(new Date())): FoodEntry[] {
   return entries.filter((e) => toDateKey(e.date) === day);
