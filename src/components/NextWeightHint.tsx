@@ -29,7 +29,7 @@ export default function NextWeightHint({ history, exercise, units, lastActiveAt 
 
   if (next.kind === 'deload') {
     return (
-      <div className="flex gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-3.5 text-sm">
+      <div className="flex gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-2.5 text-xs">
         <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
         <div className="min-w-0">
           <p className="font-extrabold text-sky-100">חזרה הדרגתית אחרי הפסקה</p>
@@ -46,7 +46,7 @@ export default function NextWeightHint({ history, exercise, units, lastActiveAt 
 
   if (next.kind === 'add-weight') {
     return (
-      <div className="flex gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-3.5 text-sm">
+      <div className="flex gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-2.5 text-xs">
         <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
         <div className="min-w-0">
           <p className="font-extrabold text-emerald-100">
@@ -64,7 +64,7 @@ export default function NextWeightHint({ history, exercise, units, lastActiveAt 
 
   // add-rep (loaded or bodyweight)
   return (
-    <div className="flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-3.5 text-sm">
+    <div className="flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-2.5 text-xs">
       <ArrowUp className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
       <div className="min-w-0">
         <p className="font-extrabold text-stone-100">

@@ -25,7 +25,13 @@ export default function Sheet({ open, onClose, title, children }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="סגירה" onClick={onClose} className="absolute inset-0 animate-fade-in bg-black/70 backdrop-blur-sm" />
-      <div className="relative max-h-[92vh] w-full max-w-lg animate-sheet-up overflow-y-auto rounded-t-3xl border border-stone-800 bg-stone-950 sm:rounded-3xl">
+      {/*
+        dvh (not vh): on iOS Safari the visible viewport shrinks while the
+        browser toolbars are shown, so 92vh can push the sheet's top —
+        with its header — above the visible area. dvh tracks the area the
+        user actually sees, so the sheet always fits.
+      */}
+      <div className="relative max-h-[92dvh] w-full max-w-lg animate-sheet-up overflow-y-auto rounded-t-3xl border border-stone-800 bg-stone-950 sm:rounded-3xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-900 bg-stone-950/95 px-5 py-4 backdrop-blur">
           <p className="font-extrabold text-white">{title}</p>
           <button

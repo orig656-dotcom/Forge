@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, History, Pause, Play, Plus, SkipForward, Timer, Trophy, TrendingUp, X } from 'lucide-react';
 import NextWeightHint from '@/components/NextWeightHint';
 import UndoToast, { useUndoToast } from '@/components/UndoToast';
@@ -47,6 +47,15 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
   const last = history[0];
   const [rows, setRows] = useState<Row[]>(() => initialRows(exercise, units, existing, last));
   const [error, setError] = useState('');
+  const rowsRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * On open, bring the first set row into view so logging starts without
+   * scrolling. No autofocus — on iOS that would pop the keyboard open.
+   */
+  useEffect(() => {
+    rowsRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+  }, []);
   const { undo, showUndo, handleUndo, dismiss: dismissUndo } = useUndoToast();
 
   /** Removing a set row before saving can be undone from the toast. */
@@ -151,16 +160,16 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
-        <p className="text-xl font-extrabold text-white">{exercise.name}</p>
-        <p className="mt-1 text-sm text-stone-400">
+        <p className="text-lg font-extrabold leading-snug text-white">{exercise.name}</p>
+        <p className="mt-0.5 text-xs text-stone-400">
           יעד <span className="num">{exercise.sets} × {exercise.reps}</span> · מנוחה <span className="num">{exercise.rest}</span>
         </p>
       </div>
 
       {last && (
-        <div className="flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-3.5 text-sm">
+        <div className="flex gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-2.5 text-xs">
           <History className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-stone-500">בפעם הקודמת · {formatDate(last.date, { day: 'numeric', month: 'short' })}</p>
@@ -169,15 +178,15 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
         </div>
       )}
 
-      <div className="flex gap-3 rounded-2xl bg-amber-400/10 p-3.5 text-sm text-amber-100">
+      <div className="flex gap-3 rounded-2xl bg-amber-400/10 p-2.5 text-xs leading-snug text-amber-100">
         <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <p>{suggestion(last, exercise.reps, units)}</p>
       </div>
 
       <NextWeightHint history={history} exercise={exercise} units={units} />
 
-      <div>
-        <div className="mb-2 grid grid-cols-[2rem_1fr_1fr_2rem] gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+      <div ref={rowsRef}>
+        <div className="mb-1.5 grid grid-cols-[2rem_1fr_1fr_2rem] gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
           <span>סט</span>
           <span>משקל ({unitLabel(units)})</span>
           <span>חזרות</span>
@@ -198,7 +207,7 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
                   onChange={(e) => update(i, 'weight', e.target.value)}
                   placeholder={ref?.weightKg ? String(roundLoad(toDisplay(ref.weightKg, units))) : 'גוף'}
                   aria-label={`משקל לסט ${i + 1}`}
-                  className="field py-3 text-center"
+                  className="field py-2.5 text-center"
                 />
                 <input
                   type="number"
@@ -208,7 +217,7 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
                   onChange={(e) => update(i, 'reps', e.target.value)}
                   placeholder={ref ? String(ref.reps) : exercise.reps}
                   aria-label={`חזרות לסט ${i + 1}`}
-                  className="field py-3 text-center"
+                  className="field py-2.5 text-center"
                 />
                 <button
                   onClick={() => removeRow(i)}
@@ -225,7 +234,7 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
         {rows.length < MAX_SETS && (
           <button
             onClick={() => setRows((prev) => [...prev, { weight: prev[prev.length - 1]?.weight ?? '', reps: '' }])}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
           >
             <Plus className="h-4 w-4" /> הוספת סט
           </button>
@@ -233,11 +242,19 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
       </div>
 
       <p className="text-xs text-stone-500">בתרגילי משקל גוף אפשר להשאיר את המשקל ריק. שורות בלי חזרות לא יישמרו.</p>
-      {error && <p role="alert" className="text-sm font-semibold text-red-300">{error}</p>}
 
-      <button onClick={save} className="btn-primary">
-        <Check className="h-5 w-5" /> {existing ? 'עדכון התיעוד' : 'שמירת הסטים'}
-      </button>
+      {/*
+        Sticky footer: the save button stays pinned to the bottom of the
+        sheet while the set rows scroll underneath it, so it is always
+        visible — no more scrolling down to save. The validation error
+        lives here too, right above the button, so it is seen on tap.
+      */}
+      <div className="sticky bottom-0 z-10 -mx-5 rounded-b-3xl border-t border-stone-800 bg-stone-950/95 px-5 pb-3 pt-3 backdrop-blur">
+        {error && <p role="alert" className="mb-2 text-sm font-semibold text-red-300">{error}</p>}
+        <button onClick={save} className="btn-primary">
+          <Check className="h-5 w-5" /> {existing ? 'עדכון התיעוד' : 'שמירת הסטים'}
+        </button>
+      </div>
       <UndoToast undo={undo} onUndo={handleUndo} onDismiss={dismissUndo} />
     </div>
   );
