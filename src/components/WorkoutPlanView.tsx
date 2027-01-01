@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, BookOpen, Check, ChevronDown, Dumbbell, NotebookPen, Play, RefreshCw, ShieldCheck, Shuffle, TrendingUp } from 'lucide-react';
 import ExerciseCard from '@/components/ExerciseCard';
 import ExerciseLogger from '@/components/ExerciseLogger';
+import QuickLogRow from '@/components/QuickLogRow';
 import Sheet from '@/components/Sheet';
 import SwapExerciseSheet from '@/components/SwapExerciseSheet';
 import { ENV_ICONS } from '@/components/envIcons';
@@ -301,6 +302,16 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest,
                                   <ArrowLeftRight className="h-3.5 w-3.5" /> החלפה
                                 </button>
                               </div>
+                            )}
+                            {!guest && (
+                              <QuickLogRow
+                                key={ex.name}
+                                exercise={ex}
+                                units={units}
+                                existing={logged}
+                                history={historyFor(ex.name, logged)}
+                                onAdd={(sets) => onLogExercise?.(ex.name, key, sets)}
+                              />
                             )}
                               </div>
                             </div>
