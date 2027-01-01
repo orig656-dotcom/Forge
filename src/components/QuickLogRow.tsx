@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { appendQuickSet, quickLogPlaceholders, validateQuickSet } from '@/lib/quickLog';
 import { unitLabel } from '@/lib/strength';
+import type { LibraryExercise } from '@/data/exercises';
 import type { Exercise, ExerciseLog, SetLog, Units } from '@/types';
 
 type Props = {
   exercise: Exercise;
   units: Units;
+  /** Library entry for the exercise — decides whether the weight placeholder says "גוף" (bodyweight only) or stays empty (weighted). */
+  lib?: LibraryExercise;
   /** Sets already logged for this exercise in the current session. */
   existing?: ExerciseLog;
   /** Previous sessions for this exercise, newest first (same as ExerciseLogger's history). */
@@ -19,8 +22,8 @@ type Props = {
  * weight + reps, tap "הוסף סט" to append one set. The full log sheet
  * (תיעוד משקל וחזרות) stays available for editing all sets.
  */
-export default function QuickLogRow({ exercise, units, existing, history, onAdd }: Props) {
-  const placeholders = quickLogPlaceholders(exercise, units, existing, history);
+export default function QuickLogRow({ exercise, units, lib, existing, history, onAdd }: Props) {
+  const placeholders = quickLogPlaceholders(exercise, units, existing, history, lib);
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
   const validation = validateQuickSet(weight, reps, units);

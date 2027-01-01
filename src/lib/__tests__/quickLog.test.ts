@@ -1,10 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { appendQuickSet, lastLoggedSet, parseTargetReps, quickLogPlaceholders, validateQuickSet } from '@/lib/quickLog';
+import { findLibraryExercise, type LibraryExercise } from '@/data/exercises';
+import { appendQuickSet, isBodyweightExercise, lastLoggedSet, parseTargetReps, quickLogPlaceholders, validateQuickSet, weightPlaceholder } from '@/lib/quickLog';
 import type { Exercise, ExerciseLog, SetLog } from '@/types';
 
 function exercise(reps = '8-10'): Exercise {
   return { name: 'לחיצת חזה', sets: 4, reps, rest: '2 דקות' };
 }
+
+/** Minimal library entry — only `equipment` matters for the bodyweight decision. */
+function lib(equipment: string): LibraryExercise {
+  return {
+    id: 'test', he: 'תרגיל בדיקה', en: 'Test Exercise', aliases: [],
+    difficulty: 'beginner', category: 'chest', target: 'חזה', secondary: [],
+    equipment, prescription: '3x10',
+    setup: ['הכנה'], execution: ['ביצוע'], breathing: ['נשימה'], mistakes: ['טעות'],
+  };
+}
+
+describe('isBodyweightExercise', () => {
+  it('weighted: barbell bench, dumbbell press, machine (real library entries)', () => {
+    expect(isBodyweightExercise(findLibraryExercise('Barbell Bench Press'))).toBe(false);
+    expect(isBodyweightExercise(findLibraryExercise('Dumbbell Bench Press'))).toBe(false);
+    expect(isBodyweightExercise(findLibraryExercise('Lat Pulldown'))).toBe(false);
+  });
+  it('bodyweight: pull-ups, dips, push-ups (real library entries)', () => {
+    expect(isBodyweightExercise(findLibraryExercise('Pull-Up'))).toBe(true);
+    expect(isBodyweightExercise(findLibraryExercise('Dips'))).toBe(true);
+    expect(isBodyweightExercise(findLibraryExercise('Push-Up'))).toBe(true);
+  });
+  it('bodyweight: plank on a mat', () => {
+    expect(isBodyweightExercise(lib('משקל גוף (מזרן)'))).toBe(true);
+  });
+  it('weighted: mixed equipment where a load is an option', () => {
+    expect(isBodyweightExercise(lib('משקל גוף או משקולות יד'))).toBe(false);
+    expect(isBodyweightExercise(lib('משקל גוף, מדרגה או מכונה'))).toBe(false);
+    expect(isBodyweightExercise(lib('מוט נמוך או טבעות'))).toBe(false);
+  });
+  it('weighted: unknown exercise (no library entry)', () => {
+    expect(isBodyweightExercise(undefined)).toBe(false);
+  });
+});
+
+describe('weightPlaceholder', () => {
+  it('shows the last logged weight when there is one, even for bodyweight', () => {
+    expect(weightPlaceholder(60, 'metric', lib('מתח'))).toBe('60');
+    expect(weightPlaceholder(60, 'imperial', lib('מוט'))).toBe('132.3');
+  });
+  it('shows גוף only for bodyweight exercises with no logged weight', () => {
+    expect(weightPlaceholder(undefined, 'metric', lib('מתח'))).toBe('גוף');
+    expect(weightPlaceholder(0, 'metric', lib('משקל גוף'))).toBe('גוף');
+  });
+  it('stays empty for weighted exercises with no logged weight', () => {
+    expect(weightPlaceholder(undefined, 'metric', lib('מוט + ספסל שטוח'))).toBe('');
+    expect(weightPlaceholder(undefined, 'metric', lib('מכונת פולי עליון'))).toBe('');
+    expect(weightPlaceholder(undefined, 'metric', undefined)).toBe('');
+  });
+});
 
 function log(date: string, sets: SetLog[]): ExerciseLog {
   return { id: date, date, exercise: 'לחיצת חזה', sets };
@@ -52,14 +103,18 @@ describe('quickLogPlaceholders', () => {
   });
   it('shows גוף for bodyweight and the target reps', () => {
     const history = [log('2026-12-28', [{ weightKg: 0, reps: 12 }])];
-    expect(quickLogPlaceholders(exercise('10-12'), 'metric', undefined, history)).toEqual({ weight: 'גוף', reps: '10' });
+    expect(quickLogPlaceholders(exercise('10-12'), 'metric', undefined, history, lib('מתח'))).toEqual({ weight: 'גוף', reps: '10' });
+  });
+  it('stays empty for a weighted exercise with no logged weight', () => {
+    expect(quickLogPlaceholders(exercise('8-10'), 'metric', undefined, [], lib('מוט + ספסל שטוח'))).toEqual({ weight: '', reps: '8' });
+    expect(quickLogPlaceholders(exercise('8-10'), 'metric', undefined, [])).toEqual({ weight: '', reps: '8' });
   });
   it('converts the weight to imperial display units', () => {
     const history = [log('2026-12-28', [{ weightKg: 60, reps: 8 }])];
     expect(quickLogPlaceholders(exercise('8-10'), 'imperial', undefined, history)).toEqual({ weight: '132.3', reps: '8' });
   });
-  it('falls back to the target reps with no history at all', () => {
-    expect(quickLogPlaceholders(exercise('8-10'), 'metric', undefined, [])).toEqual({ weight: 'גוף', reps: '8' });
+  it('falls back to the target reps with no history at all (bodyweight)', () => {
+    expect(quickLogPlaceholders(exercise('8-10'), 'metric', undefined, [], lib('משקל גוף'))).toEqual({ weight: 'גוף', reps: '8' });
   });
   it('uses the current session last set for the weight placeholder', () => {
     const existing = log('2026-12-30', [{ weightKg: 70, reps: 6 }]);

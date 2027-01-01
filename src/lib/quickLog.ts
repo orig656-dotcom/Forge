@@ -1,4 +1,5 @@
 import { fromDisplay, roundLoad, toDisplay } from '@/lib/strength';
+import type { LibraryExercise } from '@/data/exercises';
 import type { Exercise, ExerciseLog, SetLog, Units } from '@/types';
 
 /**
@@ -24,18 +25,46 @@ export function lastLoggedSet(existing: ExerciseLog | undefined, history: Exerci
 }
 
 /**
+ * Equipment strings in the library that mean "bodyweight only" — no
+ * external load is ever used. Anything else (including mixed values like
+ * "משקל גוף או משקולות יד", where a load is an option) counts as weighted:
+ * when in doubt the weight field must ask for a number, not say "גוף".
+ * Unknown exercises (no library entry) are weighted too.
+ */
+const BODYWEIGHT_EQUIPMENT = new Set(['משקל גוף', 'משקל גוף (מזרן)', 'מתח', 'מקבילים']);
+
+export function isBodyweightExercise(lib: LibraryExercise | undefined): boolean {
+  if (!lib) return false;
+  return BODYWEIGHT_EQUIPMENT.has(lib.equipment.trim());
+}
+
+/**
+ * Weight-input placeholder: the last logged weight when there is one;
+ * otherwise 'גוף' ONLY for bodyweight exercises (leave empty = bodyweight),
+ * and empty for weighted exercises — on a barbell bench press "גוף" reads
+ * as if the weight itself were bodyweight, which is wrong and confusing.
+ * The "ק״ג" label next to the input already says what to type.
+ */
+export function weightPlaceholder(lastWeightKg: number | undefined, units: Units, lib?: LibraryExercise): string {
+  if (lastWeightKg) return String(roundLoad(toDisplay(lastWeightKg, units)));
+  return isBodyweightExercise(lib) ? 'גוף' : '';
+}
+
+/**
  * Placeholder strings for the two quick-log inputs: weight = last logged
- * weight (display units) or 'גוף' for bodyweight, reps = prescribed target.
+ * weight (display units), 'גוף' for bodyweight exercises with no logged
+ * weight, empty for weighted ones; reps = prescribed target.
  */
 export function quickLogPlaceholders(
   exercise: Exercise,
   units: Units,
   existing: ExerciseLog | undefined,
   history: ExerciseLog[],
+  lib?: LibraryExercise,
 ): { weight: string; reps: string } {
   const last = lastLoggedSet(existing, history);
   return {
-    weight: last?.weightKg ? String(roundLoad(toDisplay(last.weightKg, units))) : 'גוף',
+    weight: weightPlaceholder(last?.weightKg, units, lib),
     reps: String(parseTargetReps(exercise.reps) ?? last?.reps ?? ''),
   };
 }

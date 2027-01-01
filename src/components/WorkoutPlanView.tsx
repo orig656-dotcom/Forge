@@ -75,6 +75,8 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest,
       .filter((l) => l !== exclude && exerciseKey(l.exercise) === exerciseKey(name))
       .sort((a, b) => b.date.localeCompare(a.date));
   const activeExisting = logging ? sessionLog(logging.sessionKey, logging.exercise.name) : undefined;
+  /** Library entry for the exercise being logged — the sheet shows "גוף" as the weight placeholder only for bodyweight exercises. */
+  const loggingLib = logging ? findLibraryExercise(logging.exercise.name) : undefined;
 
   const week = plan.weeks[weekIndex];
   const pct = total ? Math.round((done.size / total) * 100) : 0;
@@ -308,6 +310,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest,
                                 key={ex.name}
                                 exercise={ex}
                                 units={units}
+                                lib={lib}
                                 existing={logged}
                                 history={historyFor(ex.name, logged)}
                                 onAdd={(sets) => onLogExercise?.(ex.name, key, sets)}
@@ -398,6 +401,7 @@ export default function WorkoutPlanView({ plan, log, exerciseLogs, units, guest,
             key={`${logging.sessionKey}|${logging.exercise.name}`}
             exercise={logging.exercise}
             units={units}
+            lib={loggingLib}
             existing={activeExisting}
             history={historyFor(logging.exercise.name, activeExisting)}
             onSave={(sets) => onLogExercise?.(logging.exercise.name, logging.sessionKey, sets)}

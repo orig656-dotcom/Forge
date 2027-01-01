@@ -3,12 +3,16 @@ import { Check, History, Pause, Play, Plus, SkipForward, Timer, Trophy, Trending
 import NextWeightHint from '@/components/NextWeightHint';
 import UndoToast, { useUndoToast } from '@/components/UndoToast';
 import { formatDate } from '@/lib/format';
+import { weightPlaceholder } from '@/lib/quickLog';
 import { formatSets, fromDisplay, roundLoad, sessionScore, suggestion, toDisplay, unitLabel, usesLoad } from '@/lib/strength';
+import type { LibraryExercise } from '@/data/exercises';
 import type { Exercise, ExerciseLog, SetLog, Units } from '@/types';
 
 type Props = {
   exercise: Exercise;
   units: Units;
+  /** Library entry for the exercise — decides whether the weight placeholder says "גוף" (bodyweight only) or stays empty (weighted). */
+  lib?: LibraryExercise;
   history: ExerciseLog[];
   existing?: ExerciseLog;
   onSave: (sets: SetLog[]) => void;
@@ -43,7 +47,7 @@ function initialRows(exercise: Exercise, units: Units, existing?: ExerciseLog, l
   });
 }
 
-export default function ExerciseLogger({ exercise, units, history, existing, onSave, onClose }: Props) {
+export default function ExerciseLogger({ exercise, units, lib, history, existing, onSave, onClose }: Props) {
   const last = history[0];
   const [rows, setRows] = useState<Row[]>(() => initialRows(exercise, units, existing, last));
   const [error, setError] = useState('');
@@ -205,7 +209,7 @@ export default function ExerciseLogger({ exercise, units, history, existing, onS
                   min="0"
                   value={r.weight}
                   onChange={(e) => update(i, 'weight', e.target.value)}
-                  placeholder={ref?.weightKg ? String(roundLoad(toDisplay(ref.weightKg, units))) : 'גוף'}
+                  placeholder={weightPlaceholder(ref?.weightKg, units, lib)}
                   aria-label={`משקל לסט ${i + 1}`}
                   className="field py-2.5 text-center"
                 />
